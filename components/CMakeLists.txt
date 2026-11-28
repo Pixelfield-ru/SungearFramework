@@ -5,5 +5,6 @@ add_subdirectory(platform)
 add_subdirectory(rhi)
 add_subdirectory(assets)
 add_subdirectory(scene)
+add_subdirectory(render)
 
 sgf_install_package()
