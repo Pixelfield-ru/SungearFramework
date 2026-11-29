@@ -15,7 +15,6 @@ namespace sgf::rhi
     struct VulkanDescriptorSet final : IDescriptorSet
     {
         friend struct VulkanLogicalDevice;
-        friend struct VulkanPipelineState;
         friend struct VulkanCommandBuffer;
 
         VulkanDescriptorSet() noexcept = default;
@@ -36,7 +35,6 @@ namespace sgf::rhi
         VkDescriptorPool pool_ = VK_NULL_HANDLE;
 
         VkDescriptorSet handle_ = VK_NULL_HANDLE;
-        VkDescriptorSetLayout layout_ = VK_NULL_HANDLE;
 
         void destroy() override;
         [[nodiscard]] std::error_code create(const DescriptorSetCreateInfo& create_info) override;

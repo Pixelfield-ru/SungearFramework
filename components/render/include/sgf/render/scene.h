@@ -6,10 +6,13 @@
 
 #include <cstdint>
 #include <cstddef>
+#include <array>
 #include <glm/mat4x4.hpp>
 
 #include "sgf/core/memory.h"
 #include "sgf/rhi/types.h"
+#include "sgf/shading/alpha_mode.h"
+#include "sgf/shading/texture_type.h"
 
 // todo: refactor
 
@@ -28,7 +31,6 @@ namespace sgf::render
     inline constexpr std::uint32_t kMetallic = 1;
     inline constexpr std::uint32_t kRoughness = 2;
     inline constexpr std::uint32_t kAlphaCutoff = 3;
-    inline constexpr std::uint32_t kBaseColorTexture = 4;
 
     struct Item final
     {
@@ -38,18 +40,10 @@ namespace sgf::render
         rhi::IndexType index_type = rhi::IndexType::kUint32;
 
         glm::mat4 world = glm::mat4(1.0f);
-        const rhi::IBuffer* instances_data {};
+        const rhi::IBuffer* instances {};
         std::uint32_t instance_count = 1;
 
         std::uint32_t material = kInvalidIndex;
-    };
-
-    // todo: put in a separate component because i have the same sgf::assets::Material::AlphaMode
-    enum class AlphaMode : std::uint8_t
-    {
-        kOpaque,
-        kMask,
-        kBlend
     };
 
     struct MaterialParam final
@@ -61,7 +55,6 @@ namespace sgf::render
 
     struct MaterialTexture final
     {
-        std::uint32_t id {};
         const rhi::IImageView* view {};
         const rhi::ISampler* sampler {};
     };
@@ -73,21 +66,20 @@ namespace sgf::render
         std::uint32_t version {};
         core::Vector<std::byte> parameters;
         core::Vector<MaterialParam> params;
-        core::Vector<MaterialTexture> textures;
-        AlphaMode alpha = AlphaMode::kOpaque;
+        std::array<MaterialTexture, shading::texture_slot_count> textures {};
+        shading::AlphaMode alpha = shading::AlphaMode::kOpaque;
         bool double_sided = false;
 
         explicit Material(const allocator_type& alloc = {}) :
             parameters(alloc),
-            params(alloc),
-            textures(alloc)
+            params(alloc)
         { }
         Material(const Material&) = default;
         Material(const Material& other, const allocator_type& alloc) :
             version(other.version),
             parameters(other.parameters, alloc),
             params(other.params, alloc),
-            textures(other.textures, alloc),
+            textures(other.textures),
             alpha(other.alpha),
             double_sided(other.double_sided)
         { }
@@ -96,7 +88,7 @@ namespace sgf::render
             version(other.version),
             parameters(std::move(other.parameters), alloc),
             params(std::move(other.params), alloc),
-            textures(std::move(other.textures), alloc),
+            textures(std::move(other.textures)),
             alpha(other.alpha),
             double_sided(other.double_sided)
         { }

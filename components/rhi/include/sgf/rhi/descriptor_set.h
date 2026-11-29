@@ -19,6 +19,7 @@ namespace sgf::rhi
     struct IBuffer;
     struct IImageView;
     struct ISampler;
+    struct IDescriptorSetLayout;
 
     struct DescriptorBuffer final
     {
@@ -75,45 +76,11 @@ namespace sgf::rhi
         DescriptorInfo& operator=(DescriptorInfo&&) = default;
     };
 
-    struct DescriptorSetLayoutBinding final
-    {
-        std::uint32_t binding {};
-        DescriptorType type = DescriptorType::kStorageBuffer;
-        std::uint32_t descriptor_count {};
-        ShaderStageType stages = ShaderStageType::kUnknown;
-    };
-
     struct DescriptorSetCreateInfo final
     {
-        using allocator_type = std::pmr::polymorphic_allocator<>;
-
         const IContext* context {};
         ILogicalDevice* logical_device {};
-        core::Vector<DescriptorSetLayoutBinding> bindings;
-
-        DescriptorSetCreateInfo(const allocator_type& alloc = {}) :
-            bindings(alloc)
-        { }
-        DescriptorSetCreateInfo(const DescriptorSetCreateInfo&) = default;
-        DescriptorSetCreateInfo(const DescriptorSetCreateInfo& other, const allocator_type& alloc) :
-            context(other.context),
-            logical_device(other.logical_device),
-            bindings(other.bindings, alloc)
-        { }
-        DescriptorSetCreateInfo(DescriptorSetCreateInfo&&) = default;
-        DescriptorSetCreateInfo(DescriptorSetCreateInfo&& other, const allocator_type& alloc) :
-            context(other.context),
-            logical_device(other.logical_device),
-            bindings(std::move(other.bindings), alloc)
-        { }
-
-        [[nodiscard]] allocator_type get_allocator() const noexcept
-        {
-            return bindings.get_allocator();
-        }
-
-        DescriptorSetCreateInfo& operator=(const DescriptorSetCreateInfo&) = default;
-        DescriptorSetCreateInfo& operator=(DescriptorSetCreateInfo&&) = default;
+        const IDescriptorSetLayout* layout {};
     };
 
     struct IDescriptorSet

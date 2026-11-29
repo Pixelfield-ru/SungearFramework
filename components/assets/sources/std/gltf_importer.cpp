@@ -23,6 +23,8 @@
 
 #include "sgf/assets/server.h"
 #include "sgf/assets/std/image_utils.h"
+#include "sgf/shading/alpha_mode.h"
+#include "sgf/shading/texture_type.h"
 
 namespace fastgltf
 {
@@ -201,16 +203,16 @@ namespace
         return result;
     }
 
-    sgf::assets::Material::AlphaMode mapAlphaMode(fastgltf::AlphaMode mode) noexcept
+    sgf::shading::AlphaMode mapAlphaMode(fastgltf::AlphaMode mode) noexcept
     {
         switch(mode)
         {
-            case fastgltf::AlphaMode::Opaque: return sgf::assets::Material::AlphaMode::kOpaque;
-            case fastgltf::AlphaMode::Mask: return sgf::assets::Material::AlphaMode::kMask;
-            case fastgltf::AlphaMode::Blend: return sgf::assets::Material::AlphaMode::kBlend;
+            case fastgltf::AlphaMode::Opaque: return sgf::shading::AlphaMode::kOpaque;
+            case fastgltf::AlphaMode::Mask: return sgf::shading::AlphaMode::kMask;
+            case fastgltf::AlphaMode::Blend: return sgf::shading::AlphaMode::kBlend;
         }
 
-        return sgf::assets::Material::AlphaMode::kOpaque;
+        return sgf::shading::AlphaMode::kOpaque;
     }
 
     void assignMaterial(sgf::assets::Material& material, const fastgltf::Material& src)
@@ -433,11 +435,11 @@ namespace
 
                     material_handle.edit([&](sgf::assets::Material& material) {
                         assignMaterial(material, src);
-                        material.base_color_image = std::move(base_color_image);
-                        material.metallic_roughness_image = std::move(metallic_roughness_image);
-                        material.normal_image = std::move(normal_image);
-                        material.occlusion_image = std::move(occlusion_image);
-                        material.emissive_image = std::move(emissive_image);
+                        material.textures[std::to_underlying(sgf::shading::TextureType::kBaseColor)] = std::move(base_color_image);
+                        material.textures[std::to_underlying(sgf::shading::TextureType::kMetallicRoughness)] = std::move(metallic_roughness_image);
+                        material.textures[std::to_underlying(sgf::shading::TextureType::kNormal)] = std::move(normal_image);
+                        material.textures[std::to_underlying(sgf::shading::TextureType::kOcclusion)] = std::move(occlusion_image);
+                        material.textures[std::to_underlying(sgf::shading::TextureType::kEmissive)] = std::move(emissive_image);
                     });
                     context.model->materials[material_index] = std::move(material_handle);
                 }

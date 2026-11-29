@@ -6,7 +6,7 @@
 
 #include "sgf/core/errors.h"
 #include "sgf/rhi/vulkan/vulkan_context.h"
-#include "sgf/rhi/vulkan/vulkan_descriptor_set.h"
+#include "sgf/rhi/vulkan/vulkan_descriptor_set_layout.h"
 #include "sgf/rhi/vulkan/vulkan_errors.h"
 #include "sgf/rhi/vulkan/vulkan_logical_device.h"
 #include "sgf/rhi/vulkan/vulkan_shader.h"
@@ -172,10 +172,15 @@ std::error_code sgf::rhi::VulkanPipelineState::create(const PipelineStateCreateI
     color_blending.blendConstants[2] = create_info.blend_constants.z; // Optional
     color_blending.blendConstants[3] = create_info.blend_constants.w; // Optional
 
-    core::Vector<VkDescriptorSetLayout> set_layouts(create_info.descriptor_sets.size(), &stack_resource);
-    for(size_t i = 0; i < create_info.descriptor_sets.size(); ++i)
+    core::Vector<VkDescriptorSetLayout> set_layouts(create_info.descriptor_set_layouts.size(), &stack_resource);
+    for(size_t i = 0; i < create_info.descriptor_set_layouts.size(); ++i)
     {
-        set_layouts[i] = static_cast<const VulkanDescriptorSet*>(create_info.descriptor_sets[i])->layout_;
+        const auto* layout = static_cast<const VulkanDescriptorSetLayout*>(create_info.descriptor_set_layouts[i]);
+        if(!layout || !layout->handle_)
+        {
+            return VulkanError::kInvalidArgument;
+        }
+        set_layouts[i] = layout->handle_;
     }
 
     VkPipelineLayoutCreateInfo pipeline_layout_info{};

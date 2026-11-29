@@ -32,6 +32,7 @@ namespace sgf::rhi
         friend struct VulkanPass;
         friend struct VulkanBuffer;
         friend struct VulkanDescriptorSet;
+        friend struct VulkanDescriptorSetLayout;
         friend struct VulkanSampler;
 
         VulkanLogicalDevice() noexcept = default;
@@ -72,6 +73,9 @@ namespace sgf::rhi
 
         [[nodiscard]] std::expected<core::UniquePtr<IBuffer>, std::error_code> createBuffer(
             const BufferCreateInfo& create_info, const std::pmr::polymorphic_allocator<>& alloc) noexcept override;
+
+        [[nodiscard]] std::expected<core::UniquePtr<IDescriptorSetLayout>, std::error_code> createDescriptorSetLayout(
+            const DescriptorSetLayoutCreateInfo& create_info, const std::pmr::polymorphic_allocator<>& alloc) noexcept override;
 
         [[nodiscard]] std::expected<core::UniquePtr<IDescriptorSet>, std::error_code> createDescriptorSet(
             const DescriptorSetCreateInfo& create_info, const std::pmr::polymorphic_allocator<>& alloc) noexcept override;

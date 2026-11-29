@@ -50,6 +50,7 @@ target_link_libraries(
     PUBLIC
         sgf::core
         sgf::serialization
+        sgf::shading
     PRIVATE
         zstd::libzstd
         fastgltf::fastgltf

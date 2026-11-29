@@ -9,6 +9,7 @@
 #include "buffer.h"
 #include "command_buffer.h"
 #include "descriptor_set.h"
+#include "descriptor_set_layout.h"
 #include "framebuffer.h"
 #include "image.h"
 #include "image_view.h"
@@ -80,6 +81,9 @@ namespace sgf::rhi
 
         [[nodiscard]] virtual std::expected<core::UniquePtr<IBuffer>, std::error_code> createBuffer(
             const BufferCreateInfo& create_info, const std::pmr::polymorphic_allocator<>& alloc) noexcept = 0;
+
+        [[nodiscard]] virtual std::expected<core::UniquePtr<IDescriptorSetLayout>, std::error_code> createDescriptorSetLayout(
+            const DescriptorSetLayoutCreateInfo& create_info, const std::pmr::polymorphic_allocator<>& alloc) noexcept = 0;
 
         [[nodiscard]] virtual std::expected<core::UniquePtr<IDescriptorSet>, std::error_code> createDescriptorSet(
             const DescriptorSetCreateInfo& create_info, const std::pmr::polymorphic_allocator<>& alloc) noexcept = 0;

@@ -4,6 +4,8 @@
 
 #include "sgf/rhi/vulkan/vulkan_descriptor_set.h"
 
+#include "sgf/rhi/vulkan/vulkan_descriptor_set_layout.h"
+
 #include "sgf/core/errors.h"
 #include "sgf/rhi/vulkan/vulkan_buffer.h"
 #include "sgf/rhi/vulkan/vulkan_context.h"
@@ -18,8 +20,7 @@ sgf::rhi::VulkanDescriptorSet::VulkanDescriptorSet(VulkanDescriptorSet&& other) 
     context_(std::exchange(other.context_, {})),
     logical_device_(std::exchange(other.logical_device_, {})),
     pool_(std::exchange(other.pool_, VK_NULL_HANDLE)),
-    handle_(std::exchange(other.handle_, VK_NULL_HANDLE)),
-    layout_(std::exchange(other.layout_, VK_NULL_HANDLE))
+    handle_(std::exchange(other.handle_, VK_NULL_HANDLE))
 {
 }
 
@@ -103,7 +104,6 @@ sgf::rhi::VulkanDescriptorSet& sgf::rhi::VulkanDescriptorSet::operator=(VulkanDe
     logical_device_ = std::exchange(other.logical_device_, {});
     pool_ = std::exchange(other.pool_, VK_NULL_HANDLE);
     handle_ = std::exchange(other.handle_, VK_NULL_HANDLE);
-    layout_ = std::exchange(other.layout_, VK_NULL_HANDLE);
 
     return *this;
 }
@@ -115,18 +115,17 @@ void sgf::rhi::VulkanDescriptorSet::destroy()
         vkFreeDescriptorSets(logical_device_->handle_, pool_, 1, &handle_);
         handle_ = VK_NULL_HANDLE;
     }
-
-    if(layout_)
-    {
-        vkDestroyDescriptorSetLayout(logical_device_->handle_, layout_, context_->allocator_.get());
-        layout_ = VK_NULL_HANDLE;
-    }
 }
 
 std::error_code sgf::rhi::VulkanDescriptorSet::create(const DescriptorSetCreateInfo& create_info)
 {
     const auto* vulkan_context = static_cast<const VulkanContext*>(create_info.context);
     auto* vulkan_logical_device = static_cast<VulkanLogicalDevice*>(create_info.logical_device);
+    const auto* layout = static_cast<const VulkanDescriptorSetLayout*>(create_info.layout);
+    if(!vulkan_context || !vulkan_logical_device || !layout || !layout->handle_)
+    {
+        return VulkanError::kInvalidArgument;
+    }
 
     context_ = vulkan_context;
     logical_device_ = vulkan_logical_device;
@@ -140,32 +139,11 @@ std::error_code sgf::rhi::VulkanDescriptorSet::create(const DescriptorSetCreateI
         return res.error();
     }
 
-    core::Vector<VkDescriptorSetLayoutBinding> vulkan_bindings(create_info.bindings.size());
-    for(size_t i = 0; i < create_info.bindings.size(); ++i)
-    {
-        const auto& binding = create_info.bindings[i];
-        auto& vulkan_binding = vulkan_bindings[i];
-        vulkan_binding.binding = binding.binding;
-        vulkan_binding.stageFlags = toVkShaderStageFlags(binding.stages);
-        vulkan_binding.descriptorCount = binding.descriptor_count;
-        vulkan_binding.descriptorType = toVkDescriptorType(binding.type);
-    }
-
-    VkDescriptorSetLayoutCreateInfo layout_info{};
-    layout_info.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
-    layout_info.bindingCount = vulkan_bindings.size();
-    layout_info.pBindings = vulkan_bindings.data();
-
-    if(vkCreateDescriptorSetLayout(vulkan_logical_device->handle_, &layout_info, vulkan_context->allocator_.get(), &layout_) != VK_SUCCESS)
-    {
-        return VulkanError::kCannotCreateDescriptorSetLayout;
-    }
-
     VkDescriptorSetAllocateInfo alloc_info {};
     alloc_info.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
     alloc_info.descriptorPool = pool_;
     alloc_info.descriptorSetCount = 1;
-    alloc_info.pSetLayouts = &layout_;
+    alloc_info.pSetLayouts = &layout->handle_;
     if(vkAllocateDescriptorSets(vulkan_logical_device->handle_, &alloc_info, &handle_) != VK_SUCCESS)
     {
         return VulkanError::kCannotCreateDescriptorSet;

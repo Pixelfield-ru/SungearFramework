@@ -9,6 +9,7 @@
 #include <glm/vec4.hpp>
 
 #include "types.h"
+#include "descriptor_set_layout.h"
 
 namespace sgf::rhi
 {
@@ -16,7 +17,6 @@ namespace sgf::rhi
     struct ILogicalDevice;
     struct IShader;
     struct IPass;
-    struct IDescriptorSet;
 
     // todo: maybe allow use multiple viewports
     struct PipelineStateCreateInfo final
@@ -54,14 +54,15 @@ namespace sgf::rhi
         glm::vec4 blend_constants{};
 
         core::Vector<VertexBindingDescription> vertex_bindings;
-        core::Vector<const IDescriptorSet*> descriptor_sets;
+        /// Set index is the position in this vector.
+        core::Vector<const IDescriptorSetLayout*> descriptor_set_layouts;
 
         IShader* shader {};
 
         PipelineStateCreateInfo(const allocator_type& alloc = {}) :
             attachments_blend_info(alloc),
             vertex_bindings(alloc),
-            descriptor_sets(alloc)
+            descriptor_set_layouts(alloc)
         { }
         PipelineStateCreateInfo(const PipelineStateCreateInfo&) = default;
         PipelineStateCreateInfo(const PipelineStateCreateInfo& other, const allocator_type& alloc) :
@@ -89,7 +90,7 @@ namespace sgf::rhi
             logic_op(other.logic_op),
             blend_constants(other.blend_constants),
             vertex_bindings(other.vertex_bindings, alloc),
-            descriptor_sets(other.descriptor_sets, alloc),
+            descriptor_set_layouts(other.descriptor_set_layouts, alloc),
             shader(other.shader)
         { }
         PipelineStateCreateInfo(PipelineStateCreateInfo&&) = default;
@@ -118,7 +119,7 @@ namespace sgf::rhi
             logic_op(other.logic_op),
             blend_constants(other.blend_constants),
             vertex_bindings(std::move(other.vertex_bindings), alloc),
-            descriptor_sets(std::move(other.descriptor_sets), alloc),
+            descriptor_set_layouts(std::move(other.descriptor_set_layouts), alloc),
             shader(other.shader)
         { }
 

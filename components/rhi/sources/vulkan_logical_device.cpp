@@ -17,6 +17,7 @@
 #include "sgf/rhi/vulkan/vulkan_command_buffer.h"
 #include "sgf/rhi/vulkan/vulkan_context.h"
 #include "sgf/rhi/vulkan/vulkan_descriptor_set.h"
+#include "sgf/rhi/vulkan/vulkan_descriptor_set_layout.h"
 #include "sgf/rhi/vulkan/vulkan_framebuffer.h"
 #include "sgf/rhi/vulkan/vulkan_image.h"
 #include "sgf/rhi/vulkan/vulkan_image_view.h"
@@ -261,6 +262,20 @@ std::expected<sgf::core::UniquePtr<sgf::rhi::IBuffer>, std::error_code> sgf::rhi
     const std::pmr::polymorphic_allocator<>& alloc) noexcept
 {
     auto output = core::makeUnique<VulkanBuffer>(alloc);
+
+    if(const auto err = output->create(create_info))
+    {
+        return std::unexpected(err);
+    }
+
+    return output;
+}
+
+std::expected<sgf::core::UniquePtr<sgf::rhi::IDescriptorSetLayout>, std::error_code> sgf::rhi::VulkanLogicalDevice::createDescriptorSetLayout(
+    const DescriptorSetLayoutCreateInfo& create_info,
+    const std::pmr::polymorphic_allocator<>& alloc) noexcept
+{
+    auto output = core::makeUnique<VulkanDescriptorSetLayout>(alloc);
 
     if(const auto err = output->create(create_info))
     {
