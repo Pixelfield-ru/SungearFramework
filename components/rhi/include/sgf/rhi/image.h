@@ -68,6 +68,16 @@ namespace sgf::rhi
             return format_;
         }
 
+        [[nodiscard]] glm::uvec3 extent() const noexcept
+        {
+            return extent_;
+        }
+
+        [[nodiscard]] ImageUsage usage() const noexcept
+        {
+            return usage_;
+        }
+
         [[nodiscard]] ImageLayout layout() const noexcept
         {
             return layout_;
@@ -80,6 +90,8 @@ namespace sgf::rhi
 
     protected:
         Format format_ = Format::kUnknown;
+        glm::uvec3 extent_ {};
+        ImageUsage usage_ = ImageUsage::kTransferDst;
         ImageLayout layout_ = ImageLayout::kUndefined;
 
     private:

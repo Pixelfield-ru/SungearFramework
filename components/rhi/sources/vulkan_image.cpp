@@ -97,6 +97,8 @@ std::error_code sgf::rhi::VulkanImage::create(const ImageCreateInfo& create_info
 
     owns_image_ = true;
     format_ = create_info.format;
+    extent_ = create_info.extent;
+    usage_ = create_info.usage;
 
     VkImageCreateInfo vulkan_image_info {};
     vulkan_image_info.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;

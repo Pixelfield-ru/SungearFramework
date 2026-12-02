@@ -52,6 +52,7 @@ target_link_libraries(
     PUBLIC
         sgf::rhi
         sgf::shading
+        sgf::runtime
 )
 
 target_include_directories(
