@@ -14,7 +14,6 @@
 
 namespace sgf::core
 {
-    // todo: make template with id generator
     struct TypeMap final
     {
         using allocator_type = std::pmr::polymorphic_allocator<TypeMap>;

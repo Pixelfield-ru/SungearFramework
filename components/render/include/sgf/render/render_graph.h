@@ -23,8 +23,8 @@ namespace sgf::render
         const core::LogCallback* debug_output {};
     };
 
-    /// Passes of one way of rendering, and the order and image lifetimes compiled from them.
-    /// Recording a frame is RenderGraphScheduler::runOnce. Barriers are not inserted here.
+    /// Graph of pass dependencies.
+    /// Determines the order of the passages and the placement of barriers.
     struct RenderGraph final
     {
         using allocator_type = std::pmr::polymorphic_allocator<>;
@@ -34,31 +34,31 @@ namespace sgf::render
             using allocator_type = std::pmr::polymorphic_allocator<>;
 
             IPass* pass {};
-            /// Image types this step is the first to use.
-            core::Vector<std::uint32_t> acquire;
-            /// Image types whose last use is this step.
-            core::Vector<std::uint32_t> release_after;
+            /// Resources types this step is the first to use.
+            core::Vector<std::uint32_t> acquires;
+            /// Resources types whose last use is this step.
+            core::Vector<std::uint32_t> releases;
 
             Step(const allocator_type& alloc = {}) noexcept :
-                acquire(alloc),
-                release_after(alloc)
+                acquires(alloc),
+                releases(alloc)
             { }
             Step(const Step&) = default;
             Step(const Step& other, const allocator_type& alloc) :
                 pass(other.pass),
-                acquire(other.acquire, alloc),
-                release_after(other.release_after, alloc)
+                acquires(other.acquires, alloc),
+                releases(other.releases, alloc)
             { }
             Step(Step&&) = default;
             Step(Step&& other, const allocator_type& alloc) :
                 pass(other.pass),
-                acquire(std::move(other.acquire), alloc),
-                release_after(std::move(other.release_after), alloc)
+                acquires(std::move(other.acquires), alloc),
+                releases(std::move(other.releases), alloc)
             { }
 
             [[nodiscard]] allocator_type get_allocator() const noexcept
             {
-                return acquire.get_allocator();
+                return acquires.get_allocator();
             }
 
             Step& operator=(const Step&) = default;
@@ -85,7 +85,7 @@ namespace sgf::render
             return passes_;
         }
 
-        /// Changes on every build. A proxy compares this in sync.
+        /// Changes on every build.
         [[nodiscard]] std::uint32_t generation() const noexcept
         {
             return generation_;
@@ -107,9 +107,8 @@ namespace sgf::render
         }
 
         /**
-         * Builds the system graph, the linear record order, and image lifetimes.
-         * Calls initialize on each pass after the graph is compiled.
-         * Image slots must already be emplaced in the context.
+         * Each pass initialize() emplaces its resources, then the system graph,
+         * the linear record order (steps), and the resource lifetimes are built.
          */
         [[nodiscard]] static std::error_code build(const RenderGraphBuildInfo& build_info, RenderGraph& output);
 

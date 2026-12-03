@@ -19,6 +19,7 @@ namespace sgf::render
 
     struct ResourceUse
     {
+        /// Type of resource.
         std::uint32_t type {};
         ResourceAccess access = ResourceAccess::kShaderRead;
     };

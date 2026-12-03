@@ -33,7 +33,8 @@ std::error_code sgf::render::RenderGraphScheduler::runOnce()
 
     for(const auto& step : graph->steps())
     {
-        for(const auto type : step.acquire)
+        // acquire resources from pools
+        for(const auto type : step.acquires)
         {
             auto* slot = graphImage(context->resources.erased(type));
             if(!slot || slot->imported) continue;
@@ -66,9 +67,11 @@ std::error_code sgf::render::RenderGraphScheduler::runOnce()
             held.emplace(type, pooled);
         }
 
+        // execute pass
         if(const auto error = step.pass->execute(*context)) return error;
 
-        for(const auto type : step.release_after)
+        // release resource that are can be released
+        for(const auto type : step.releases)
         {
             auto* slot = graphImage(context->resources.erased(type));
             if(!slot || slot->imported) continue;

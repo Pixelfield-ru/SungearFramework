@@ -7,8 +7,6 @@
 #include "sgf/runtime/errors.h"
 #include "sgf/runtime/system/system_graph.h"
 
-// todo: review
-
 std::error_code sgf::runtime::SystemScheduler::create(SystemSchedulerCreateInfo create_info,
     SystemScheduler& output) noexcept
 {

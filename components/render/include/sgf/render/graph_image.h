@@ -10,6 +10,7 @@
 #include "sgf/rhi/image_view.h"
 #include "sgf/rhi/image.h"
 
+// todo: review
 namespace sgf::render
 {
     /// Image slot stored in SystemContext.

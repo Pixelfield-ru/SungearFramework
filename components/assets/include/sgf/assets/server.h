@@ -34,7 +34,6 @@ namespace sgf::assets
         core::ThreadPool* thread_pool {};
     };
 
-    // todo: maybe use std::future
     struct AssetServer final
     {
         friend class Baker;

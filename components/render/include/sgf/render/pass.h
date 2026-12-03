@@ -15,28 +15,23 @@ namespace sgf::render
     {
         [[nodiscard]] virtual std::span<const ResourceUse> uses() const noexcept = 0;
 
-        // todo: maybe remove??
-        /// Types that order the pass and are not graph images. Recording and the camera go here.
+        /// Types that order the pass and are not graph (GPU) resources.
         [[nodiscard]] virtual std::span<const std::uint32_t> extraReads() const noexcept
         {
             return {};
         }
 
+        /// Types that order the pass and are not graph (GPU) resources.
         [[nodiscard]] virtual std::span<const std::uint32_t> extraWrites() const noexcept
         {
             return {};
         }
 
-        [[nodiscard]] std::span<const std::uint32_t> reads() const noexcept override;
-        [[nodiscard]] std::span<const std::uint32_t> writes() const noexcept override;
-
-        [[nodiscard]] std::error_code initialize(runtime::SystemContext& context) override;
+        [[nodiscard]] std::span<const std::uint32_t> reads() const noexcept final;
+        [[nodiscard]] std::span<const std::uint32_t> writes() const noexcept final;
 
     protected:
-        void invalidateAccess() const noexcept
-        {
-            access_ready_ = false;
-        }
+        void invalidateAccess() const noexcept;
 
     private:
         void cacheAccess() const;

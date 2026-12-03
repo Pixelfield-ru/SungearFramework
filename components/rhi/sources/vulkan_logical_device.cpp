@@ -352,7 +352,7 @@ std::expected<VkDescriptorPool, std::error_code> sgf::rhi::VulkanLogicalDevice::
     if(descriptor_pool_) return descriptor_pool_;
 
     // todo: make configurable
-    const VkDescriptorPoolSize sizes[] = {
+    constexpr VkDescriptorPoolSize sizes[] = {
         { VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, 4096 },
         { VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 1024 },
         { VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 8192 },

@@ -16,7 +16,6 @@ std::error_code sgf::runtime::SystemGraph::build(
     const SystemGraphBuildInfo& build_info,
     SystemGraph& output)
 {
-    // todo: maybe needs optimization
     if(!build_info.context) return core::Error::kInvalidArgument;
     if(!build_info.debug_output) return core::Error::kInvalidArgument;
 

@@ -27,8 +27,6 @@ namespace sgf::render
     };
 
     /// Records one frame of a compiled render graph.
-    /// Each scheduler keeps the image pool it was given, so frames in flight do not share images.
-    /// runOnce walks the compiled steps on one thread. It does not insert barriers.
     struct RenderGraphScheduler final
     {
         RenderGraphScheduler() = default;

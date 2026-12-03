@@ -29,9 +29,9 @@ std::span<const std::uint32_t> sgf::render::IPass::writes() const noexcept
     return writes_;
 }
 
-std::error_code sgf::render::IPass::initialize(runtime::SystemContext&)
+void sgf::render::IPass::invalidateAccess() const noexcept
 {
-    return {};
+    access_ready_ = false;
 }
 
 void sgf::render::IPass::cacheAccess() const
