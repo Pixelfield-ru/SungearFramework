@@ -1,0 +1,95 @@
+//
+// Created by stuka on 10.09.2026.
+//
+
+export module sgf.rhi:logical_device;
+
+import std;
+import sgf.core;
+import :buffer;
+import :command_buffer;
+import :descriptor_set;
+import :descriptor_set_layout;
+import :framebuffer;
+import :image;
+import :image_view;
+import :pass;
+import :pipeline_state;
+import :sampler;
+import :shader;
+import :swapchain;
+
+export namespace sgf::rhi
+{
+    struct IContext;
+    struct IPhysicalDevice;
+
+    struct LogicalDeviceCreateInfo final
+    {
+        const IContext* context {};
+        const IPhysicalDevice* physical_device {};
+    };
+
+    struct SubmitInfo final
+    {
+        ISwapchain* swapchain {};
+        std::span<const ICommandBuffer*> command_buffers;
+        QueueFamilyType queue_family = QueueFamilyType::kGraphics;
+        const AcquiredFrame* wait_for_frame {};
+    };
+
+    struct ILogicalDevice
+    {
+        virtual ~ILogicalDevice() = default;
+
+        [[nodiscard]] std::error_code recreate(const LogicalDeviceCreateInfo& create_info) noexcept
+        {
+            destroy();
+            return create(create_info);
+        }
+
+        [[nodiscard]] virtual bool valid() const noexcept = 0;
+        [[nodiscard]] virtual std::error_code submit(const SubmitInfo& submit_info) = 0;
+        [[nodiscard]] virtual std::error_code waitIdle() = 0;
+
+        [[nodiscard]] virtual std::expected<core::UniquePtr<ISwapchain>, std::error_code> createSwapchain(
+            const SwapchainCreateInfo& create_info, const std::pmr::polymorphic_allocator<>& alloc) noexcept = 0;
+
+        [[nodiscard]] virtual std::expected<core::UniquePtr<IImage>, std::error_code> createImage(
+            const ImageCreateInfo& create_info, const std::pmr::polymorphic_allocator<>& alloc) noexcept = 0;
+
+        [[nodiscard]] virtual std::expected<core::UniquePtr<IImageView>, std::error_code> createImageView(
+            const ImageViewCreateInfo& create_info, const std::pmr::polymorphic_allocator<>& alloc) noexcept = 0;
+
+        [[nodiscard]] virtual std::expected<core::UniquePtr<ISampler>, std::error_code> createSampler(
+            const SamplerCreateInfo& create_info, const std::pmr::polymorphic_allocator<>& alloc) noexcept = 0;
+
+        [[nodiscard]] virtual std::expected<core::UniquePtr<IShader>, std::error_code> createShader(
+            const ShaderCreateInfo& create_info, const std::pmr::polymorphic_allocator<>& alloc) noexcept = 0;
+
+        [[nodiscard]] virtual std::expected<core::UniquePtr<IPass>, std::error_code> createPass(
+            const PassCreateInfo& create_info, const std::pmr::polymorphic_allocator<>& alloc) noexcept = 0;
+
+        [[nodiscard]] virtual std::expected<core::UniquePtr<IPipelineState>, std::error_code> createPipelineState(
+            const PipelineStateCreateInfo& create_info, const std::pmr::polymorphic_allocator<>& alloc) noexcept = 0;
+
+        [[nodiscard]] virtual std::expected<core::UniquePtr<IFramebuffer>, std::error_code> createFramebuffer(
+            const FramebufferCreateInfo& create_info, const std::pmr::polymorphic_allocator<>& alloc) noexcept = 0;
+
+        [[nodiscard]] virtual std::expected<core::UniquePtr<ICommandBuffer>, std::error_code> createCommandBuffer(
+            const CommandBufferCreateInfo& create_info, const std::pmr::polymorphic_allocator<>& alloc) noexcept = 0;
+
+        [[nodiscard]] virtual std::expected<core::UniquePtr<IBuffer>, std::error_code> createBuffer(
+            const BufferCreateInfo& create_info, const std::pmr::polymorphic_allocator<>& alloc) noexcept = 0;
+
+        [[nodiscard]] virtual std::expected<core::UniquePtr<IDescriptorSetLayout>, std::error_code> createDescriptorSetLayout(
+            const DescriptorSetLayoutCreateInfo& create_info, const std::pmr::polymorphic_allocator<>& alloc) noexcept = 0;
+
+        [[nodiscard]] virtual std::expected<core::UniquePtr<IDescriptorSet>, std::error_code> createDescriptorSet(
+            const DescriptorSetCreateInfo& create_info, const std::pmr::polymorphic_allocator<>& alloc) noexcept = 0;
+
+    private:
+        virtual void destroy() = 0;
+        [[nodiscard]] virtual std::error_code create(const LogicalDeviceCreateInfo& create_info) = 0;
+    };
+}

@@ -4,7 +4,7 @@ include(cmake/cmake_utils.cmake)
 set(LIBRARY_NAMESPACE sgf)
 set(CODE_NAMESPACE sgf)
 
-cmake_minimum_required(VERSION 3.22)
+cmake_minimum_required(VERSION 4.5)
 project(SungearEngine)
 
 set(CMAKE_CXX_STANDARD 23)

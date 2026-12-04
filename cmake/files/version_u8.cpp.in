@@ -1,6 +1,8 @@
 // NOLINTBEGIN
 // clang-format off
-#include "@LIBRARY_NAMESPACE@/@PROJECT_NAME@/version.h"
+module sgf.@PROJECT_NAME@;
+
+import :version;
 
 namespace @CODE_NAMESPACE@::@PROJECT_NAME@
 {

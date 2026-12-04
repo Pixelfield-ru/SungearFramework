@@ -10,38 +10,16 @@ project(
     LANGUAGES CXX
 )
 
-give_files(
-    VAR headers_public
-    DIRS "${PROJECT_SOURCE_DIR}/include"
-    FILTERS "*.h"
-)
-
-give_files(
-    VAR headers_private
-    DIRS "${PROJECT_SOURCE_DIR}/sources"
-    FILTERS "*.h"
-)
-
-give_files(
-    VAR source_units
-    DIRS "${PROJECT_SOURCE_DIR}/sources"
-    FILTERS "*.cpp"
-)
-
-give_dirs(
-    VAR include_dirs
-    DIRS "${PROJECT_SOURCE_DIR}/sources"
-)
-
 add_library(
     ${PROJECT_NAME} STATIC
-    ${source_units}
 )
 
 add_library(
     ${LIBRARY_NAMESPACE}::${PROJECT_NAME}
     ALIAS ${PROJECT_NAME}
 )
+
+sgf_add_sources(${PROJECT_NAME})
 
 handle_version()
 
@@ -61,11 +39,7 @@ target_link_libraries(
 target_include_directories(
     ${PROJECT_NAME}
     PRIVATE
-        ${sources_include_dirs}
         ${Stb_INCLUDE_DIR}
-    PUBLIC
-        $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include/>
-        $<INSTALL_INTERFACE:include/>
 )
 
 install_component(
