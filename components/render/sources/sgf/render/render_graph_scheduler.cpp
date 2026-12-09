@@ -2,9 +2,6 @@
 // Created by stuka on 02.12.2026.
 //
 
-module;
-#include <glm/vec3.hpp>
-
 module sgf.render;
 
 import std;
@@ -15,77 +12,70 @@ std::error_code sgf::render::RenderGraphScheduler::create(RenderGraphSchedulerCr
 {
     if(!create_info.graph) return core::Error::kInvalidArgument;
     if(!create_info.context) return core::Error::kInvalidArgument;
-    if(!create_info.images) return core::Error::kInvalidArgument;
-    if(!create_info.create_image) return core::Error::kInvalidArgument;
 
     output.create_info_ = std::move(create_info);
     return {};
+}
+
+sgf::render::RenderGraphScheduler::PoolOps* sgf::render::RenderGraphScheduler::findPool(std::uint32_t key) noexcept
+{
+    for(auto& ops : pools_)
+    {
+        if(ops.key == key) return &ops;
+    }
+
+    return nullptr;
 }
 
 std::error_code sgf::render::RenderGraphScheduler::runOnce()
 {
     const auto* graph = create_info_.graph;
     auto* context = create_info_.context;
-    auto* pool = create_info_.images;
 
-    if(!graph || !graph->compiled() || !context || !pool || !create_info_.create_image)
+    if(!graph || !graph->compiled() || !context) return core::Error::kUninitialized;
+
+    struct Held
     {
-        return core::Error::kUninitialized;
-    }
+        PoolOps* ops {};
+        void* object {};
+    };
 
-    core::UnorderedMap<std::uint32_t, PooledImage*> held;
+    std::byte stack[core::stack_optimal_size];
+    std::pmr::monotonic_buffer_resource stack_resource(stack, sizeof(stack));
+
+    // save ops to unordered map to release resource from pool earlier if current step releases resource
+    core::UnorderedMap<std::uint32_t, Held> held(&stack_resource);
 
     for(const auto& step : graph->steps())
     {
-        // acquire resources from pools
         for(const auto type : step.acquires)
         {
-            auto* slot = graphImage(context->resources.erased(type));
+            auto* slot = static_cast<GraphSlot*>(context->resources.erased(type));
             if(!slot || slot->imported) continue;
 
-            if(slot->extent.x == 0 || slot->extent.y == 0) return core::Error::kInvalidArgument;
+            auto* ops = findPool(slot->pool_key);
+            if(!ops) return core::Error::kUninitialized;
 
-            auto* pooled = pool->acquire([&](const PooledImage& item) {
-                const auto* image = item.image.get();
-                return image
-                    && image->valid()
-                    && image->extent() == slot->extent
-                    && image->format() == slot->format
-                    && image->usage() == slot->usage;
-            });
+            // acquire resource for the current step
+            void* object {};
+            if(const auto error = ops->acquire(slot, object)) return error;
 
-            if(!pooled)
-            {
-                auto created = create_info_.create_image(*slot);
-                if(!created) return created.error();
-
-                PooledImage stored;
-                stored.image = std::move(*created);
-                if(!stored.image) return core::Error::kInvalidArgument;
-
-                pooled = &pool->add(std::move(stored));
-            }
-
-            slot->image = pooled->image.get();
-            slot->view = slot->image->view();
-            held.emplace(type, pooled);
+            const auto [it, inserted] = held.emplace(type, Held { ops, object });
+            if(!inserted) return core::Error::kUnexpectedError;
         }
 
-        // execute pass
         if(const auto error = step.pass->execute(*context)) return error;
 
-        // release resource that are can be released
         for(const auto type : step.releases)
         {
-            auto* slot = graphImage(context->resources.erased(type));
+            auto* slot = static_cast<GraphSlot*>(context->resources.erased(type));
             if(!slot || slot->imported) continue;
 
             const auto it = held.find(type);
             if(it == held.end()) return core::Error::kUninitialized;
 
-            pool->release(it->second);
-            slot->image = nullptr;
-            slot->view = nullptr;
+            // release resource after the current step
+            if(const auto error = it->second.ops->release(slot, it->second.object)) return error;
             held.erase(it);
         }
     }

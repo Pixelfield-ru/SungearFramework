@@ -17,7 +17,7 @@ export namespace sgf::render
         kTransferDst
     };
 
-    struct ResourceUse
+    struct ResourceUse final
     {
         /// Type of resource.
         std::uint32_t type {};

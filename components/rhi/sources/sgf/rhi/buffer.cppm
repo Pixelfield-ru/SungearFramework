@@ -33,6 +33,20 @@ export namespace sgf::rhi
         virtual std::error_code update(void* data, size_t offset, size_t size) = 0;
         virtual size_t size() = 0;
 
+        [[nodiscard]] BufferType type() const noexcept
+        {
+            return type_;
+        }
+
+        [[nodiscard]] bool hostCoherent() const noexcept
+        {
+            return host_coherent_;
+        }
+
+    protected:
+        BufferType type_ = BufferType::kVertex;
+        bool host_coherent_ = false;
+
     private:
         virtual void destroy() = 0;
         [[nodiscard]] virtual std::error_code create(const BufferCreateInfo& create_info) = 0;

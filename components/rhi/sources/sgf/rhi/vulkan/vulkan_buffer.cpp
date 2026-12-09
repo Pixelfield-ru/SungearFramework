@@ -22,6 +22,8 @@ sgf::rhi::VulkanBuffer::VulkanBuffer(VulkanBuffer&& other) noexcept :
     memory_(std::exchange(other.memory_, VK_NULL_HANDLE)),
     size_(std::exchange(other.size_, 0))
 {
+    type_ = std::exchange(other.type_, BufferType::kVertex);
+    host_coherent_ = std::exchange(other.host_coherent_, false);
 }
 
 sgf::rhi::VulkanBuffer::~VulkanBuffer() noexcept
@@ -55,6 +57,8 @@ sgf::rhi::VulkanBuffer& sgf::rhi::VulkanBuffer::operator=(VulkanBuffer&& other) 
     handle_ = std::exchange(other.handle_, VK_NULL_HANDLE);
     memory_ = std::exchange(other.memory_, VK_NULL_HANDLE);
     size_ = std::exchange(other.size_, 0);
+    type_ = std::exchange(other.type_, BufferType::kVertex);
+    host_coherent_ = std::exchange(other.host_coherent_, false);
 
     return *this;
 }
@@ -119,6 +123,8 @@ std::error_code sgf::rhi::VulkanBuffer::create(const BufferCreateInfo& create_in
     context_ = vulkan_context;
     logical_device_ = vulkan_logical_device;
     size_ = create_info.size;
+    type_ = create_info.type;
+    host_coherent_ = create_info.host_coherent;
 
     if(size_ == 0)
     {

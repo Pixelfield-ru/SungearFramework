@@ -27,7 +27,9 @@ export namespace sgf::render
             return {};
         }
 
+        /// Types of GPU resources to put barriers and change layouts.
         [[nodiscard]] std::span<const std::uint32_t> reads() const noexcept final;
+        /// Types of GPU resources to put barriers and change layouts.
         [[nodiscard]] std::span<const std::uint32_t> writes() const noexcept final;
 
     protected:
