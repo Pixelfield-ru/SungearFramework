@@ -17,6 +17,7 @@ export namespace sgf::rhi
     {
         friend struct VulkanLogicalDevice;
         friend struct VulkanImageView;
+        friend struct VulkanCommandBuffer;
 
         VulkanImage() = default;
         VulkanImage(VkImage handle) noexcept;

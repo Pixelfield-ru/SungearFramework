@@ -9,6 +9,8 @@ export module sgf.rhi:vulkan.vulkan_command_buffer;
 
 import std;
 import :command_buffer;
+import :image;
+import :types;
 
 export namespace sgf::rhi
 {
@@ -41,6 +43,10 @@ export namespace sgf::rhi
         void setScissor(const Rect<std::int32_t>& scissor) noexcept override;
 
         void copyBuffer(const IBuffer& src, IBuffer& dst, size_t src_offset, size_t dst_offset, size_t size) noexcept override;
+
+        [[nodiscard]] std::error_code transitionImageLayout(IImage& image, ImageLayout layout) noexcept override;
+
+        [[nodiscard]] std::error_code bufferBarrier(IBuffer& buffer, BufferAccess src, BufferAccess dst) noexcept override;
 
         [[nodiscard]] std::error_code endRendering() noexcept override;
         [[nodiscard]] std::error_code end() noexcept override;

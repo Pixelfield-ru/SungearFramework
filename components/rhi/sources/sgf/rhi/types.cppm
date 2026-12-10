@@ -649,6 +649,19 @@ export namespace sgf::rhi
         return a;
     }
 
+    /// One end of a buffer memory barrier.
+    enum class BufferAccess : std::uint8_t
+    {
+        kVertexRead = 0,
+        kIndexRead,
+        kUniformRead,
+        kStorageRead,
+        kStorageWrite,
+        kIndirectRead,
+        kTransferRead,
+        kTransferWrite
+    };
+
     // Sampler mag/min filter (VkFilter / GL_TEXTURE_MAG_FILTER, min without mip).
     enum class FilterType : std::uint8_t
     {

@@ -27,6 +27,8 @@ export namespace sgf::render
         glm::uvec3 extent {};
         rhi::Format format = rhi::Format::kUnknown;
         rhi::ImageUsage usage = rhi::ImageUsage::kColorAttachment | rhi::ImageUsage::kSampled;
+        /// Layout restored after the last use of an imported image.
+        rhi::ImageLayout imported_layout = rhi::ImageLayout::kPresent;
 
         [[nodiscard]] std::error_code validate() const noexcept
         {

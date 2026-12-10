@@ -8,6 +8,7 @@ import std;
 import sgf.rhi;
 import sgf.core;
 import :graph_slot;
+import :resource_access;
 
 export namespace sgf::render
 {
@@ -23,6 +24,8 @@ export namespace sgf::render
         std::size_t size {};
         rhi::BufferType type = rhi::BufferType::kStorage;
         bool host_coherent = false;
+        /// Previous GPU access. Empty until the first use, which has no barrier.
+        std::optional<ResourceAccess> access;
 
         [[nodiscard]] std::error_code validate() const noexcept
         {

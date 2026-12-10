@@ -6,8 +6,10 @@ export module sgf.render:render_graph_scheduler;
 
 import std;
 import sgf.runtime;
+import sgf.rhi;
 import sgf.core;
 import :graph_slot;
+import :pass;
 import :render_graph;
 
 export namespace sgf::render
@@ -16,6 +18,8 @@ export namespace sgf::render
     {
         const RenderGraph* graph {};
         runtime::SystemContext* context {};
+        /// Already begun. Layout transitions are recorded here before each pass.
+        rhi::ICommandBuffer* commands {};
         const core::LogCallback* debug_output {};
     };
 

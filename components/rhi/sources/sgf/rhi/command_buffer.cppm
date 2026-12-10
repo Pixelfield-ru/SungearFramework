@@ -18,6 +18,7 @@ export namespace sgf::rhi
     struct IPipelineState;
     struct IFramebuffer;
     struct IBuffer;
+    struct IImage;
     struct IDescriptorSet;
 
     struct CommandBufferCreateInfo final
@@ -102,6 +103,12 @@ export namespace sgf::rhi
         virtual void setScissor(const Rect<std::int32_t>& scissor) = 0;
 
         virtual void copyBuffer(const IBuffer& src, IBuffer& dst, size_t src_offset, size_t dst_offset, size_t size) = 0;
+
+        /// Image memory barrier. The same layout synchronizes a later write with the previous one.
+        [[nodiscard]] virtual std::error_code transitionImageLayout(IImage& image, ImageLayout layout) = 0;
+
+        /// Buffer memory barrier for the whole buffer.
+        [[nodiscard]] virtual std::error_code bufferBarrier(IBuffer& buffer, BufferAccess src, BufferAccess dst) = 0;
 
         [[nodiscard]] virtual std::error_code endRendering() = 0;
         [[nodiscard]] virtual std::error_code end() = 0;

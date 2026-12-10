@@ -12,6 +12,7 @@ module sgf.rhi;
 import std;
 import sgf.core;
 import :vulkan.vulkan_buffer;
+import :vulkan.vulkan_image;
 import :vulkan.vulkan_context;
 import :vulkan.vulkan_descriptor_set;
 import :vulkan.vulkan_errors;
@@ -20,6 +21,50 @@ import :vulkan.vulkan_logical_device;
 import :vulkan.vulkan_pass;
 import :vulkan.vulkan_pipeline_state;
 import :vulkan.vulkan_types;
+
+namespace
+{
+    /// Describes stage that buffer needs to wait with such access type.
+    struct BufferBarrierEnd
+    {
+        VkAccessFlags access {};
+        VkPipelineStageFlags stage {};
+    };
+
+    /// Bind [access - shaders type].
+    BufferBarrierEnd bufferBarrierEnd(sgf::rhi::BufferAccess access) noexcept
+    {
+        constexpr VkPipelineStageFlags shaders =
+            VK_PIPELINE_STAGE_VERTEX_SHADER_BIT |
+            VK_PIPELINE_STAGE_TESSELLATION_CONTROL_SHADER_BIT |
+            VK_PIPELINE_STAGE_TESSELLATION_EVALUATION_SHADER_BIT |
+            VK_PIPELINE_STAGE_GEOMETRY_SHADER_BIT |
+            VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT |
+            VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT;
+
+        switch(access)
+        {
+            case sgf::rhi::BufferAccess::kVertexRead:
+                return { VK_ACCESS_VERTEX_ATTRIBUTE_READ_BIT, VK_PIPELINE_STAGE_VERTEX_INPUT_BIT };
+            case sgf::rhi::BufferAccess::kIndexRead:
+                return { VK_ACCESS_INDEX_READ_BIT, VK_PIPELINE_STAGE_VERTEX_INPUT_BIT };
+            case sgf::rhi::BufferAccess::kUniformRead:
+                return { VK_ACCESS_UNIFORM_READ_BIT, shaders };
+            case sgf::rhi::BufferAccess::kStorageRead:
+                return { VK_ACCESS_SHADER_READ_BIT, shaders };
+            case sgf::rhi::BufferAccess::kStorageWrite:
+                return { VK_ACCESS_SHADER_WRITE_BIT, shaders };
+            case sgf::rhi::BufferAccess::kIndirectRead:
+                return { VK_ACCESS_INDIRECT_COMMAND_READ_BIT, VK_PIPELINE_STAGE_DRAW_INDIRECT_BIT };
+            case sgf::rhi::BufferAccess::kTransferRead:
+                return { VK_ACCESS_TRANSFER_READ_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT };
+            case sgf::rhi::BufferAccess::kTransferWrite:
+                return { VK_ACCESS_TRANSFER_WRITE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT };
+        }
+
+        return {};
+    }
+}
 
 sgf::rhi::VulkanCommandBuffer::VulkanCommandBuffer(VulkanCommandBuffer&& other) noexcept :
     logical_device_(std::exchange(other.logical_device_, nullptr)),
@@ -172,6 +217,74 @@ void sgf::rhi::VulkanCommandBuffer::copyBuffer(const IBuffer& src, IBuffer& dst,
     copyRegion.dstOffset = dst_offset;
     copyRegion.size = size;
     vkCmdCopyBuffer(handle_, vulkan_src_buffer.handle_, vulkan_dst_buffer.handle_, 1, &copyRegion);
+}
+
+std::error_code sgf::rhi::VulkanCommandBuffer::transitionImageLayout(IImage& image, ImageLayout layout) noexcept
+{
+    if(!image.valid()) return VulkanError::kInvalidArgument;
+
+    auto& vulkan_image = static_cast<VulkanImage&>(image);
+    const auto aspect = (image.usage() & ImageUsage::kDepthStencilAttachment) != ImageUsage {}
+        ? ImageAspect::kDepth
+        : ImageAspect::kColor;
+
+    VkImageMemoryBarrier barrier {};
+    barrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
+    barrier.srcAccessMask = toVkAccessMask(image.layout());
+    barrier.dstAccessMask = toVkAccessMask(layout);
+    barrier.oldLayout = toVkImageLayout(image.layout());
+    barrier.newLayout = toVkImageLayout(layout);
+    barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+    barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+    barrier.image = vulkan_image.handle_;
+    barrier.subresourceRange.aspectMask = toVkImageAspect(aspect);
+    barrier.subresourceRange.baseMipLevel = 0;
+    barrier.subresourceRange.levelCount = VK_REMAINING_MIP_LEVELS;
+    barrier.subresourceRange.baseArrayLayer = 0;
+    barrier.subresourceRange.layerCount = VK_REMAINING_ARRAY_LAYERS;
+
+    vkCmdPipelineBarrier(
+        handle_,
+        toVkPipelineStageFlags(image.layout()),
+        toVkPipelineStageFlags(layout),
+        0,
+        0, nullptr,
+        0, nullptr,
+        1, &barrier);
+
+    vulkan_image.layout_ = layout;
+
+    return {};
+}
+
+std::error_code sgf::rhi::VulkanCommandBuffer::bufferBarrier(IBuffer& buffer, BufferAccess src, BufferAccess dst) noexcept
+{
+    if(!buffer.valid()) return VulkanError::kInvalidArgument;
+
+    auto& vulkan_buffer = static_cast<VulkanBuffer&>(buffer);
+    const auto source = bufferBarrierEnd(src);
+    const auto destination = bufferBarrierEnd(dst);
+
+    VkBufferMemoryBarrier barrier {};
+    barrier.sType = VK_STRUCTURE_TYPE_BUFFER_MEMORY_BARRIER;
+    barrier.srcAccessMask = source.access;
+    barrier.dstAccessMask = destination.access;
+    barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+    barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+    barrier.buffer = vulkan_buffer.handle_;
+    barrier.offset = 0;
+    barrier.size = VK_WHOLE_SIZE;
+
+    vkCmdPipelineBarrier(
+        handle_,
+        source.stage,
+        destination.stage,
+        0,
+        0, nullptr,
+        1, &barrier,
+        0, nullptr);
+
+    return {};
 }
 
 std::error_code sgf::rhi::VulkanCommandBuffer::endRendering() noexcept
