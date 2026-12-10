@@ -662,6 +662,21 @@ export namespace sgf::rhi
         kTransferWrite
     };
 
+    /// Two reads need no barrier. A write or a transfer on either side does.
+    [[nodiscard]] constexpr bool needsBarrier(BufferAccess previous, BufferAccess next) noexcept
+    {
+        const auto transfer = [](BufferAccess access) noexcept
+        {
+            return access == BufferAccess::kTransferRead || access == BufferAccess::kTransferWrite;
+        };
+        const auto write = [](BufferAccess access) noexcept
+        {
+            return access == BufferAccess::kStorageWrite || access == BufferAccess::kTransferWrite;
+        };
+
+        return transfer(previous) || transfer(next) || write(previous) || write(next);
+    }
+
     // Sampler mag/min filter (VkFilter / GL_TEXTURE_MAG_FILTER, min without mip).
     enum class FilterType : std::uint8_t
     {

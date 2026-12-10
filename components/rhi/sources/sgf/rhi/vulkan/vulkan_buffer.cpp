@@ -24,6 +24,7 @@ sgf::rhi::VulkanBuffer::VulkanBuffer(VulkanBuffer&& other) noexcept :
 {
     type_ = std::exchange(other.type_, BufferType::kVertex);
     host_coherent_ = std::exchange(other.host_coherent_, false);
+    access = std::exchange(other.access, std::nullopt);
 }
 
 sgf::rhi::VulkanBuffer::~VulkanBuffer() noexcept
@@ -59,6 +60,7 @@ sgf::rhi::VulkanBuffer& sgf::rhi::VulkanBuffer::operator=(VulkanBuffer&& other) 
     size_ = std::exchange(other.size_, 0);
     type_ = std::exchange(other.type_, BufferType::kVertex);
     host_coherent_ = std::exchange(other.host_coherent_, false);
+    access = std::exchange(other.access, std::nullopt);
 
     return *this;
 }

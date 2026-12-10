@@ -26,6 +26,8 @@ export namespace sgf::rhi
 
     struct IBuffer
     {
+        std::optional<BufferAccess> access;
+
         virtual ~IBuffer() = default;
 
         virtual bool valid() const noexcept = 0;

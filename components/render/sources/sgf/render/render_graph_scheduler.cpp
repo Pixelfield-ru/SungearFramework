@@ -31,22 +31,21 @@ namespace
             if(slot->pool_key == sgf::core::typeIndex<sgf::render::GraphBuffer>())
             {
                 auto* buffer_slot = static_cast<sgf::render::GraphBuffer*>(slot);
-                if(!buffer_slot->buffer) return sgf::core::Error::kUninitialized;
+                auto* buffer = buffer_slot->buffer;
+                if(!buffer) return sgf::core::Error::kUninitialized;
 
-                // check whether a buffer needs a barrier
-                if(buffer_slot->access && needsBarrier(*buffer_slot->access, use.access))
+                const auto next = bufferAccess(use.access, buffer->type());
+                const auto previous = buffer->access;
+
+                if(previous && needsBarrier(*previous, next))
                 {
                     if(!commands) return sgf::core::Error::kUninitialized;
-                    if(const auto error = commands->bufferBarrier(*buffer_slot->buffer,
-                        bufferAccess(*buffer_slot->access, buffer_slot->type),
-                        bufferAccess(use.access, buffer_slot->type)))
-                    {
-                        return error;
-                    }
+                    if(const auto error = commands->bufferBarrier(*buffer, *previous, next)) return error;
                 }
-
-                // set current access of slot
-                buffer_slot->access = use.access;
+                else
+                {
+                    buffer->access = next;
+                }
 
                 continue;
             }

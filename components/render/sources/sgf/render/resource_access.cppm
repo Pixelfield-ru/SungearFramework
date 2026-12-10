@@ -39,12 +39,6 @@ export namespace sgf::render
         return rhi::ImageLayout::kUndefined;
     }
 
-    /// Shader read after shader read does not need a barrier. Any write or transfer does.
-    [[nodiscard]] constexpr bool needsBarrier(ResourceAccess previous, ResourceAccess next) noexcept
-    {
-        return previous != ResourceAccess::kShaderRead || next != ResourceAccess::kShaderRead;
-    }
-
     [[nodiscard]] constexpr rhi::BufferAccess bufferAccess(ResourceAccess access, rhi::BufferType type) noexcept
     {
         switch(access)

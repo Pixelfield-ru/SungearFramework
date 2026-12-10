@@ -284,6 +284,8 @@ std::error_code sgf::rhi::VulkanCommandBuffer::bufferBarrier(IBuffer& buffer, Bu
         1, &barrier,
         0, nullptr);
 
+    vulkan_buffer.access = dst;
+
     return {};
 }
 
