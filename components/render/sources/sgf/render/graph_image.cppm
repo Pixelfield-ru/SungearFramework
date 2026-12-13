@@ -11,6 +11,7 @@ import std;
 import sgf.rhi;
 import sgf.core;
 import :graph_slot;
+import :resource_access;
 
 export namespace sgf::render
 {
@@ -30,10 +31,41 @@ export namespace sgf::render
         /// Layout restored after the last use of an imported image.
         rhi::ImageLayout imported_layout = rhi::ImageLayout::kPresent;
 
-        [[nodiscard]] std::error_code validate() const noexcept
+        [[nodiscard]] std::error_code barrier(rhi::ICommandBuffer* commands, ResourceAccess access) override
+        {
+            if(!image) return core::Error::kUninitialized;
+
+            const auto layout = imageLayout(access);
+
+            // A later write in the same layout still needs a barrier.
+            if(image->layout() == layout && isWrite(access))
+            {
+                if(!commands) return core::Error::kUninitialized;
+                return commands->transitionImageLayout(*image, layout);
+            }
+
+            if(image->layout() == layout) return {};
+            if(!commands) return core::Error::kUninitialized;
+            return commands->transitionImageLayout(*image, layout);
+        }
+
+        [[nodiscard]] void* object() const noexcept override
+        {
+            return image;
+        }
+
+        [[nodiscard]] std::error_code validate() const noexcept override
         {
             if(extent.x == 0 || extent.y == 0) return core::Error::kInvalidArgument;
             return {};
+        }
+
+        [[nodiscard]] std::error_code restore(rhi::ICommandBuffer* commands) override
+        {
+            if(!image) return core::Error::kUninitialized;
+            if(image->layout() == imported_layout) return {};
+            if(!commands) return core::Error::kUninitialized;
+            return commands->transitionImageLayout(*image, imported_layout);
         }
 
         [[nodiscard]] bool matches(const core::UniquePtr<rhi::IImage>& item) const noexcept
@@ -51,7 +83,7 @@ export namespace sgf::render
             view = image ? image->view() : nullptr;
         }
 
-        void unbind() noexcept
+        void unbind() noexcept override
         {
             image = {};
             view = {};

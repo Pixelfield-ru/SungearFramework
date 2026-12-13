@@ -56,23 +56,24 @@ export namespace sgf::render
             PoolOps ops;
             ops.key = key;
             ops.acquire = [pool, create_fn = std::move(create_fn)](void* object, void*& held) -> std::error_code {
-                auto* slot = static_cast<Slot*>(object);
+                auto* slot = static_cast<GraphSlot*>(object);
                 if(const auto error = slot->validate()) return error;
 
+                auto* typed = static_cast<Slot*>(object);
                 auto* pooled = pool->acquire([&](const Pooled& item) {
-                    return slot->matches(item);
+                    return typed->matches(item);
                 });
 
                 if(!pooled)
                 {
-                    auto created = create_fn(*slot);
+                    auto created = create_fn(*typed);
                     if(!created) return created.error();
-                    if(!slot->matches(*created)) return core::Error::kInvalidArgument;
+                    if(!typed->matches(*created)) return core::Error::kInvalidArgument;
 
                     pooled = &pool->add(std::move(*created));
                 }
 
-                slot->bind(*pooled);
+                typed->bind(*pooled);
                 held = pooled;
                 return {};
             };
@@ -80,7 +81,7 @@ export namespace sgf::render
                 if(!held) return core::Error::kUninitialized;
 
                 pool->release(static_cast<Pooled*>(held));
-                static_cast<Slot*>(object)->unbind();
+                static_cast<GraphSlot*>(object)->unbind();
                 return {};
             };
 

@@ -9,75 +9,6 @@ import sgf.core;
 import sgf.rhi;
 import sgf.runtime;
 
-namespace
-{
-    std::error_code transitionImage(sgf::rhi::ICommandBuffer* commands, sgf::rhi::IImage& image, sgf::rhi::ImageLayout layout)
-    {
-        // if layout was not changed
-        if(image.layout() == layout) return {};
-        if(!commands) return sgf::core::Error::kUninitialized;
-
-        // else apply a transition
-        return commands->transitionImageLayout(image, layout);
-    }
-
-    std::error_code transitionUses(sgf::rhi::ICommandBuffer* commands, sgf::runtime::SystemContext& context, const sgf::render::IPass& pass)
-    {
-        for(const auto& use : pass.uses())
-        {
-            auto* slot = static_cast<sgf::render::GraphSlot*>(context.resources.erased(use.type));
-            if(!slot) continue;
-
-            if(slot->pool_key == sgf::core::typeIndex<sgf::render::GraphBuffer>())
-            {
-                auto* buffer_slot = static_cast<sgf::render::GraphBuffer*>(slot);
-                auto* buffer = buffer_slot->buffer;
-                if(!buffer) return sgf::core::Error::kUninitialized;
-
-                const auto next = bufferAccess(use.access, buffer->type());
-                const auto previous = buffer->access;
-
-                if(previous && needsBarrier(*previous, next))
-                {
-                    if(!commands) return sgf::core::Error::kUninitialized;
-                    if(const auto error = commands->bufferBarrier(*buffer, *previous, next)) return error;
-                }
-                else
-                {
-                    buffer->access = next;
-                }
-
-                continue;
-            }
-
-            if(slot->pool_key != sgf::core::typeIndex<sgf::render::GraphImage>()) continue;
-
-            auto* image_slot = static_cast<sgf::render::GraphImage*>(slot);
-            if(!image_slot->image) return sgf::core::Error::kUninitialized;
-
-            // get type of layout for such image access
-            const auto layout = imageLayout(use.access);
-
-            // if use is write then we must put barrier even if layout was not changed
-            if(image_slot->image->layout() == layout && isWrite(use.access))
-            {
-                if(!commands) return sgf::core::Error::kUninitialized;
-                // set barrier
-                if(const auto error = commands->transitionImageLayout(*image_slot->image, layout)) return error;
-                continue;
-            }
-
-            // set new layout for the image
-            if(const auto error = transitionImage(commands, *image_slot->image, layout))
-            {
-                return error;
-            }
-        }
-
-        return {};
-    }
-}
-
 std::error_code sgf::render::RenderGraphScheduler::create(RenderGraphSchedulerCreateInfo create_info,
     RenderGraphScheduler& output)
 {
@@ -136,8 +67,13 @@ std::error_code sgf::render::RenderGraphScheduler::runOnce()
             if(!inserted) return core::Error::kUnexpectedError;
         }
 
-        // transition uses before executing the current step
-        if(const auto error = transitionUses(commands, *context, *step.pass)) return error;
+        for(const auto& use : step.pass->uses())
+        {
+            auto* used = static_cast<GraphSlot*>(context->resources.erased(use.type));
+            if(!used) continue;
+            if(const auto error = used->barrier(commands, use.access)) return error;
+        }
+
         if(const auto error = step.pass->execute(*context)) return error;
 
         for(const auto type : step.releases)
@@ -145,18 +81,9 @@ std::error_code sgf::render::RenderGraphScheduler::runOnce()
             auto* slot = static_cast<GraphSlot*>(context->resources.erased(type));
             if(!slot) continue;
 
-            // revert layout for imported images
             if(slot->imported)
             {
-                if(slot->pool_key != core::typeIndex<GraphImage>()) continue;
-
-                auto* image_slot = static_cast<GraphImage*>(slot);
-                if(!image_slot->image) return core::Error::kUninitialized;
-                if(const auto error = transitionImage(commands, *image_slot->image, image_slot->imported_layout))
-                {
-                    return error;
-                }
-
+                if(const auto error = slot->restore(commands)) return error;
                 continue;
             }
 
