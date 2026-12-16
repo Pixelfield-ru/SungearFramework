@@ -15,6 +15,7 @@ import sgf.core;
 // todo: refactor
 export namespace sgf::render
 {
+    // todo: i think that hard-coded indices are not a good solution
     inline constexpr std::uint32_t kInvalidIndex = ~std::uint32_t{0};
 
     inline constexpr std::uint32_t kBaseColor = 0;

@@ -16,6 +16,7 @@ std::error_code sgf::render::RenderGraphScheduler::create(RenderGraphSchedulerCr
     if(!create_info.context) return core::Error::kInvalidArgument;
 
     output.create_info_ = std::move(create_info);
+    output.ready_ = true;
     return {};
 }
 
@@ -29,13 +30,13 @@ sgf::render::RenderGraphScheduler::PoolOps* sgf::render::RenderGraphScheduler::f
     return nullptr;
 }
 
-std::error_code sgf::render::RenderGraphScheduler::runOnce()
+std::error_code sgf::render::RenderGraphScheduler::runOnce(rhi::ICommandBuffer* commands)
 {
     const auto* graph = create_info_.graph;
     auto* context = create_info_.context;
-    auto* commands = create_info_.commands;
 
-    if(!graph || !graph->compiled() || !context) return core::Error::kUninitialized;
+    if(!commands) return core::Error::kInvalidArgument;
+    if(!ready_ || !graph || !graph->compiled() || !context) return core::Error::kUninitialized;
 
     struct Held
     {

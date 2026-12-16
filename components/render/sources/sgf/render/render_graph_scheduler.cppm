@@ -18,8 +18,6 @@ export namespace sgf::render
     {
         const RenderGraph* graph {};
         runtime::SystemContext* context {};
-        /// Already begun. Layout transitions are recorded here before each pass.
-        rhi::ICommandBuffer* commands {};
         const core::LogCallback* debug_output {};
     };
 
@@ -89,7 +87,14 @@ export namespace sgf::render
             return {};
         }
 
-        [[nodiscard]] std::error_code runOnce();
+        /// True after create has stored the graph and the context.
+        [[nodiscard]] bool ready() const noexcept
+        {
+            return ready_;
+        }
+
+        /// commands is already begun. Barriers and passes are recorded into it.
+        [[nodiscard]] std::error_code runOnce(rhi::ICommandBuffer* commands);
 
         [[nodiscard]] allocator_type get_allocator() const noexcept
         {
@@ -113,5 +118,6 @@ export namespace sgf::render
 
         RenderGraphSchedulerCreateInfo create_info_ {};
         core::Vector<PoolOps> pools_;
+        bool ready_ = false;
     };
 }
