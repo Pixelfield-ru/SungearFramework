@@ -36,7 +36,7 @@ export namespace sgf::render
             /// Resources types whose last use is this step.
             core::Vector<std::uint32_t> releases;
 
-            Step(const allocator_type& alloc = {}) noexcept :
+            explicit Step(const allocator_type& alloc = {}) noexcept :
                 acquires(alloc),
                 releases(alloc)
             { }
@@ -62,7 +62,7 @@ export namespace sgf::render
             Step& operator=(Step&&) = default;
         };
 
-        RenderGraph(const allocator_type& alloc = {}) :
+        explicit RenderGraph(const allocator_type& alloc = {}) :
             passes_(alloc),
             graph_(alloc),
             steps_(alloc)

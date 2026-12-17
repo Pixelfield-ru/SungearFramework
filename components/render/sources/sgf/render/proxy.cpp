@@ -53,7 +53,8 @@ std::error_code sgf::render::Proxy::rebuildPasses()
 
 std::error_code sgf::render::Proxy::ensureParameters(MaterialGpuData& gpu_data, const Material& material)
 {
-    const auto bytes_count = material.parameters.size();
+    const auto& parameters_data = material.parametersData();
+    const auto bytes_count = parameters_data.size();
     if(bytes_count == 0)
     {
         // we dont have params. destroy buffer
@@ -61,7 +62,7 @@ std::error_code sgf::render::Proxy::ensureParameters(MaterialGpuData& gpu_data, 
         return {};
     }
 
-    auto* bytes = const_cast<std::byte*>(material.parameters.data());
+    auto* bytes = const_cast<std::byte*>(parameters_data.data());
 
     // if buffer already exists
     if(gpu_data.parameters && gpu_data.parameters->size() == bytes_count)
