@@ -3,14 +3,13 @@
 //
 
 module;
+#define STB_IMAGE_IMPLEMENTATION
 #include <stb_image.h>
 
 module sgf.assets;
 
 import std;
 import sgf.core;
-
-#define STB_IMAGE_IMPLEMENTATION
 
 namespace
 {

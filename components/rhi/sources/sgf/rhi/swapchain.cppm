@@ -17,6 +17,7 @@ export namespace sgf::rhi
     struct ILogicalDevice;
     struct IPhysicalDevice;
     struct ISurface;
+    struct IImage;
     struct IImageView;
 
     struct SwapchainCreateInfo final
@@ -35,6 +36,7 @@ export namespace sgf::rhi
     struct AcquiredFrame final
     {
         std::uint32_t image_index {};
+        IImage* image {};
         IImageView* image_view {};
     };
 
@@ -58,6 +60,7 @@ export namespace sgf::rhi
         [[nodiscard]] virtual glm::ivec2 extent() const noexcept = 0;
         [[nodiscard]] virtual Format format() const noexcept = 0;
         [[nodiscard]] virtual std::uint16_t imagesCount() const noexcept = 0;
+        [[nodiscard]] virtual IImage* image(std::uint16_t idx) noexcept = 0;
         [[nodiscard]] virtual IImageView* imageView(std::uint16_t idx) noexcept = 0;
         [[nodiscard]] const IImageView* imageView(std::uint16_t idx) const noexcept
         {

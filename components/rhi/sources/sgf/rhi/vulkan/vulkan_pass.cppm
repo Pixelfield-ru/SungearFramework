@@ -45,6 +45,7 @@ export namespace sgf::rhi
         const VulkanLogicalDevice* logical_device_ {};
 
         VkRenderPass handle_ {};
+        bool has_depth_ = false;
 
         core::Vector<VkAttachmentDescription> color_attachments_;
         core::Vector<VkAttachmentReference> attachments_refs_;

@@ -3,6 +3,7 @@
 //
 
 module;
+#include <glm/vec3.hpp>
 #include <vulkan/vulkan.h>
 
 export module sgf.rhi:vulkan.vulkan_image;
@@ -20,7 +21,8 @@ export namespace sgf::rhi
         friend struct VulkanCommandBuffer;
 
         VulkanImage() = default;
-        VulkanImage(VkImage handle) noexcept;
+        /// The VkImage stays owned by the caller. Used for swapchain images.
+        VulkanImage(VkImage handle, Format format, glm::uvec3 extent, ImageUsage usage) noexcept;
         VulkanImage(const VulkanImage&) = delete;
         VulkanImage(VulkanImage&&) noexcept;
         ~VulkanImage() noexcept override;

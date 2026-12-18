@@ -3,6 +3,7 @@
 //
 
 module;
+#include <glm/vec3.hpp>
 #include <vulkan/vulkan.h>
 
 module sgf.rhi;
@@ -15,10 +16,14 @@ import :vulkan.vulkan_logical_device;
 import :vulkan.vulkan_physical_device;
 import :vulkan.vulkan_types;
 
-sgf::rhi::VulkanImage::VulkanImage(VkImage handle) noexcept
+sgf::rhi::VulkanImage::VulkanImage(VkImage handle, Format format, glm::uvec3 extent, ImageUsage usage) noexcept
 {
     handle_ = handle;
     owns_image_ = false;
+    format_ = format;
+    extent_ = extent;
+    usage_ = usage;
+    layout_ = ImageLayout::kUndefined;
 }
 
 sgf::rhi::VulkanImage::VulkanImage(VulkanImage&& other) noexcept :
@@ -29,7 +34,10 @@ sgf::rhi::VulkanImage::VulkanImage(VulkanImage&& other) noexcept :
     owns_image_(std::exchange(other.owns_image_, false)),
     view_(std::exchange(other.view_, {}))
 {
-
+    format_ = std::exchange(other.format_, {});
+    extent_ = std::exchange(other.extent_, {});
+    usage_ = std::exchange(other.usage_, {});
+    layout_ = std::exchange(other.layout_, ImageLayout::kUndefined);
 }
 
 sgf::rhi::VulkanImage::~VulkanImage() noexcept
@@ -69,6 +77,10 @@ sgf::rhi::VulkanImage& sgf::rhi::VulkanImage::operator=(VulkanImage&& other) noe
     memory_ = std::exchange(other.memory_, VK_NULL_HANDLE);
     owns_image_ = std::exchange(other.owns_image_, false);
     view_ = std::exchange(other.view_, {});
+    format_ = std::exchange(other.format_, {});
+    extent_ = std::exchange(other.extent_, {});
+    usage_ = std::exchange(other.usage_, {});
+    layout_ = std::exchange(other.layout_, ImageLayout::kUndefined);
 
     return *this;
 }
@@ -150,7 +162,9 @@ std::error_code sgf::rhi::VulkanImage::create(const ImageCreateInfo& create_info
     view_create_info.image = this;
     view_create_info.type = create_info.type;
     view_create_info.format = create_info.format;
-    view_create_info.aspect_mask = ImageAspect::kColor;
+    view_create_info.aspect_mask = (create_info.usage & ImageUsage::kDepthStencilAttachment) != ImageUsage {}
+        ? ImageAspect::kDepth
+        : ImageAspect::kColor;
     view_create_info.base_mip_level = 0;
     view_create_info.levels_count = create_info.mip_levels;
     view_create_info.base_array_layer = 0;

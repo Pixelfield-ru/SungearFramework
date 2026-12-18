@@ -228,10 +228,9 @@ namespace
         if(!handle) return handle.error();
 
         auto& image_handle = *handle;
-        if(!image_handle)
+        if(const auto err = image_handle.error()) return err;
+        if(!image_handle && image_handle.state() != sgf::assets::AssetState::kLoading)
         {
-            if(image_handle.state() == sgf::assets::AssetState::kLoading) return sgf::assets::Error::kLoading;
-            if(const auto err = image_handle.error()) return err;
             return sgf::assets::Error::kNotLoaded;
         }
 
@@ -292,12 +291,12 @@ namespace
         if(!handle) return handle.error();
 
         auto& image_handle = *handle;
-        if(!image_handle)
+        if(const auto err = image_handle.error()) return err;
+        if(image_handle.state() == sgf::assets::AssetState::kLoading)
         {
-            if(image_handle.state() == sgf::assets::AssetState::kLoading) return sgf::assets::Error::kLoading;
-            if(const auto err = image_handle.error()) return err;
-            return sgf::assets::Error::kNotLoaded;
+            return takeImageHandle(context, image_index, std::move(handle));
         }
+        if(!image_handle) return sgf::assets::Error::kNotLoaded;
 
         image_handle.edit([&](sgf::assets::Image& image) {
             image = std::move(decoded);
@@ -392,50 +391,55 @@ namespace
                     if(!handle) return handle.error();
 
                     auto& material_handle = *handle;
-                    if(!material_handle)
+                    if(const auto err = material_handle.error()) return err;
+                    if(material_handle.state() == sgf::assets::AssetState::kLoading)
                     {
-                        if(material_handle.state() == sgf::assets::AssetState::kLoading) return sgf::assets::Error::kLoading;
-                        if(const auto err = material_handle.error()) return err;
+                        context.model->materials[material_index] = std::move(material_handle);
+                    }
+                    else if(!material_handle)
+                    {
                         return sgf::assets::Error::kNotLoaded;
                     }
+                    else
+                    {
+                        const auto& src = context.asset->materials[material_index];
+                        sgf::assets::Handle<sgf::assets::Image> base_color_image;
+                        sgf::assets::Handle<sgf::assets::Image> metallic_roughness_image;
+                        sgf::assets::Handle<sgf::assets::Image> normal_image;
+                        sgf::assets::Handle<sgf::assets::Image> occlusion_image;
+                        sgf::assets::Handle<sgf::assets::Image> emissive_image;
 
-                    const auto& src = context.asset->materials[material_index];
-                    sgf::assets::Handle<sgf::assets::Image> base_color_image;
-                    sgf::assets::Handle<sgf::assets::Image> metallic_roughness_image;
-                    sgf::assets::Handle<sgf::assets::Image> normal_image;
-                    sgf::assets::Handle<sgf::assets::Image> occlusion_image;
-                    sgf::assets::Handle<sgf::assets::Image> emissive_image;
+                        if(const auto err = loadTextureImage(context, textureInfo(src.pbrData.baseColorTexture), base_color_image))
+                        {
+                            return err;
+                        }
+                        if(const auto err = loadTextureImage(context, textureInfo(src.pbrData.metallicRoughnessTexture), metallic_roughness_image))
+                        {
+                            return err;
+                        }
+                        if(const auto err = loadTextureImage(context, textureInfo(src.normalTexture), normal_image))
+                        {
+                            return err;
+                        }
+                        if(const auto err = loadTextureImage(context, textureInfo(src.occlusionTexture), occlusion_image))
+                        {
+                            return err;
+                        }
+                        if(const auto err = loadTextureImage(context, textureInfo(src.emissiveTexture), emissive_image))
+                        {
+                            return err;
+                        }
 
-                    if(const auto err = loadTextureImage(context, textureInfo(src.pbrData.baseColorTexture), base_color_image))
-                    {
-                        return err;
+                        material_handle.edit([&](sgf::assets::Material& material) {
+                            assignMaterial(material, src);
+                            material.textures[std::to_underlying(sgf::shading::TextureType::kBaseColor)] = std::move(base_color_image);
+                            material.textures[std::to_underlying(sgf::shading::TextureType::kMetallicRoughness)] = std::move(metallic_roughness_image);
+                            material.textures[std::to_underlying(sgf::shading::TextureType::kNormal)] = std::move(normal_image);
+                            material.textures[std::to_underlying(sgf::shading::TextureType::kOcclusion)] = std::move(occlusion_image);
+                            material.textures[std::to_underlying(sgf::shading::TextureType::kEmissive)] = std::move(emissive_image);
+                        });
+                        context.model->materials[material_index] = std::move(material_handle);
                     }
-                    if(const auto err = loadTextureImage(context, textureInfo(src.pbrData.metallicRoughnessTexture), metallic_roughness_image))
-                    {
-                        return err;
-                    }
-                    if(const auto err = loadTextureImage(context, textureInfo(src.normalTexture), normal_image))
-                    {
-                        return err;
-                    }
-                    if(const auto err = loadTextureImage(context, textureInfo(src.occlusionTexture), occlusion_image))
-                    {
-                        return err;
-                    }
-                    if(const auto err = loadTextureImage(context, textureInfo(src.emissiveTexture), emissive_image))
-                    {
-                        return err;
-                    }
-
-                    material_handle.edit([&](sgf::assets::Material& material) {
-                        assignMaterial(material, src);
-                        material.textures[std::to_underlying(sgf::shading::TextureType::kBaseColor)] = std::move(base_color_image);
-                        material.textures[std::to_underlying(sgf::shading::TextureType::kMetallicRoughness)] = std::move(metallic_roughness_image);
-                        material.textures[std::to_underlying(sgf::shading::TextureType::kNormal)] = std::move(normal_image);
-                        material.textures[std::to_underlying(sgf::shading::TextureType::kOcclusion)] = std::move(occlusion_image);
-                        material.textures[std::to_underlying(sgf::shading::TextureType::kEmissive)] = std::move(emissive_image);
-                    });
-                    context.model->materials[material_index] = std::move(material_handle);
                 }
             }
 

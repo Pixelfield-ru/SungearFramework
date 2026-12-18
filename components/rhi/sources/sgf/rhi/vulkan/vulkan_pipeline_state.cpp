@@ -126,6 +126,7 @@ std::error_code sgf::rhi::VulkanPipelineState::create(const PipelineStateCreateI
     rasterizer.depthBiasConstantFactor = create_info.depth_bias_constant_factor; // Optional
     rasterizer.depthBiasClamp = create_info.depth_bias_clamp; // Optional
     rasterizer.depthBiasSlopeFactor = create_info.depth_bias_slope_factor; // Optional
+    rasterizer.lineWidth = 1.0f;
 
     VkPipelineMultisampleStateCreateInfo multisampling{};
     multisampling.sType = VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO;
@@ -138,8 +139,7 @@ std::error_code sgf::rhi::VulkanPipelineState::create(const PipelineStateCreateI
 
     std::array dynamic_states = {
         VK_DYNAMIC_STATE_VIEWPORT,
-        VK_DYNAMIC_STATE_SCISSOR,
-        VK_DYNAMIC_STATE_LINE_WIDTH
+        VK_DYNAMIC_STATE_SCISSOR
     };
 
     VkPipelineDynamicStateCreateInfo dynamic_state{};
@@ -206,6 +206,12 @@ std::error_code sgf::rhi::VulkanPipelineState::create(const PipelineStateCreateI
         shader_stages_info[i] = vulkan_shader->stages_[i].pipeline_stage_info;
     }
 
+    VkPipelineDepthStencilStateCreateInfo depth_stencil {};
+    depth_stencil.sType = VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO;
+    depth_stencil.depthTestEnable = vulkan_pass->has_depth_ ? VK_TRUE : VK_FALSE;
+    depth_stencil.depthWriteEnable = vulkan_pass->has_depth_ ? VK_TRUE : VK_FALSE;
+    depth_stencil.depthCompareOp = VK_COMPARE_OP_LESS;
+
     // todo: use other pipelines
     VkGraphicsPipelineCreateInfo pipeline_info{};
     pipeline_info.sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO;
@@ -216,7 +222,7 @@ std::error_code sgf::rhi::VulkanPipelineState::create(const PipelineStateCreateI
     pipeline_info.pViewportState = &viewport_state;
     pipeline_info.pRasterizationState = &rasterizer;
     pipeline_info.pMultisampleState = &multisampling;
-    pipeline_info.pDepthStencilState = nullptr; // Optional
+    pipeline_info.pDepthStencilState = &depth_stencil;
     pipeline_info.pColorBlendState = &color_blending;
     pipeline_info.pDynamicState = &dynamic_state; // Optional
     pipeline_info.layout = pipeline_layout_;

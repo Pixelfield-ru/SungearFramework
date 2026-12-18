@@ -4,6 +4,7 @@
 
 module;
 #include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
 #include <vulkan/vulkan.h>
 #include <vulkan/vulkan_core.h>
 
@@ -22,6 +23,7 @@ import :vulkan.vulkan_types;
 import :errors;
 
 sgf::rhi::VulkanSwapchain::VulkanSwapchain(const allocator_type& allocator) noexcept :
+    images_(allocator),
     images_view_(allocator),
     image_available_semaphores_(allocator),
     render_finished_semaphores_(allocator),
@@ -36,6 +38,7 @@ sgf::rhi::VulkanSwapchain::VulkanSwapchain(VulkanSwapchain&& other) noexcept :
     surface_format_(std::exchange(other.surface_format_, {})),
     present_mode_(std::exchange(other.present_mode_, {})),
     extent_(std::exchange(other.extent_, {})),
+    images_(std::move(other.images_)),
     images_view_(std::move(other.images_view_)),
     image_available_semaphores_(std::move(other.image_available_semaphores_)),
     render_finished_semaphores_(std::move(other.render_finished_semaphores_)),
@@ -51,6 +54,7 @@ sgf::rhi::VulkanSwapchain::VulkanSwapchain(VulkanSwapchain&& other, const alloca
     surface_format_(std::exchange(other.surface_format_, {})),
     present_mode_(std::exchange(other.present_mode_, {})),
     extent_(std::exchange(other.extent_, {})),
+    images_(std::move(other.images_), allocator),
     images_view_(std::move(other.images_view_), allocator),
     image_available_semaphores_(std::move(other.image_available_semaphores_), allocator),
     render_finished_semaphores_(std::move(other.render_finished_semaphores_), allocator),
@@ -83,6 +87,11 @@ std::uint16_t sgf::rhi::VulkanSwapchain::imagesCount() const noexcept
     return images_view_.size();
 }
 
+sgf::rhi::IImage* sgf::rhi::VulkanSwapchain::image(std::uint16_t idx) noexcept
+{
+    return &images_[idx];
+}
+
 sgf::rhi::IImageView* sgf::rhi::VulkanSwapchain::imageView(std::uint16_t idx) noexcept
 {
     return &images_view_[idx];
@@ -112,6 +121,7 @@ std::expected<sgf::rhi::AcquiredFrame, std::error_code> sgf::rhi::VulkanSwapchai
 
     AcquiredFrame frame;
     frame.image_index = image_index;
+    frame.image = &images_[image_index];
     frame.image_view = &images_view_[image_index];
 
     return frame;
@@ -161,6 +171,7 @@ sgf::rhi::VulkanSwapchain& sgf::rhi::VulkanSwapchain::operator=(VulkanSwapchain&
     surface_format_ = std::exchange(other.surface_format_, {});
     present_mode_ = std::exchange(other.present_mode_, {});
     extent_ = std::exchange(other.extent_, {});
+    images_ = std::move(other.images_);
     images_view_ = std::move(other.images_view_);
     image_available_semaphores_ = std::move(other.image_available_semaphores_);
     render_finished_semaphores_ = std::move(other.render_finished_semaphores_);
@@ -189,8 +200,9 @@ void sgf::rhi::VulkanSwapchain::destroy() noexcept
     }
     busy_frames_fences_.clear();
 
-    // destroying images views before swapchain
+    // destroying image views before the swapchain. The VkImage stays owned by the swapchain.
     images_view_.clear();
+    images_.clear();
 
     if(handle_)
     {
@@ -340,17 +352,21 @@ std::error_code sgf::rhi::VulkanSwapchain::create(const SwapchainCreateInfo& cre
     swapchain_images.resize(image_count);
     vkGetSwapchainImagesKHR(logical_device_->handle_, handle_, &image_count, swapchain_images.data());
 
+    images_.resize(image_count);
     images_view_.resize(image_count);
+
+    const auto format = fromVkFormat(surface_format_.format);
+    const glm::uvec3 extent { extent_.width, extent_.height, 1 };
 
     for(size_t i = 0; i < swapchain_images.size(); ++i)
     {
-        VulkanImage image(swapchain_images[i]);
+        images_[i] = VulkanImage(swapchain_images[i], format, extent, ImageUsage::kColorAttachment);
 
         ImageViewCreateInfo image_view_create_info;
         image_view_create_info.context = vulkan_context;
         image_view_create_info.logical_device = vulkan_logical_device;
-        image_view_create_info.image = &image;
-        image_view_create_info.format = fromVkFormat(surface_format_.format);
+        image_view_create_info.image = &images_[i];
+        image_view_create_info.format = format;
         image_view_create_info.type = ImageType::k2D;
 
         image_view_create_info.aspect_mask = ImageAspect::kColor;

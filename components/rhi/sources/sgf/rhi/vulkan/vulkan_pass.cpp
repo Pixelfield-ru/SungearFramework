@@ -25,6 +25,7 @@ sgf::rhi::VulkanPass::VulkanPass(VulkanPass&& other) noexcept :
     context_(std::exchange(other.context_, nullptr)),
     logical_device_(std::exchange(other.logical_device_, nullptr)),
     handle_(std::exchange(other.handle_, VK_NULL_HANDLE)),
+    has_depth_(std::exchange(other.has_depth_, false)),
     color_attachments_(std::exchange(other.color_attachments_, {})),
     attachments_refs_(std::exchange(other.attachments_refs_, {}))
 {
@@ -34,6 +35,7 @@ sgf::rhi::VulkanPass::VulkanPass(VulkanPass&& other, const allocator_type& alloc
     context_(std::exchange(other.context_, nullptr)),
     logical_device_(std::exchange(other.logical_device_, nullptr)),
     handle_(std::exchange(other.handle_, VK_NULL_HANDLE)),
+    has_depth_(std::exchange(other.has_depth_, false)),
     color_attachments_(std::move(other.color_attachments_), allocator),
     attachments_refs_(std::move(other.attachments_refs_), allocator)
 {
@@ -58,6 +60,7 @@ sgf::rhi::VulkanPass& sgf::rhi::VulkanPass::operator=(VulkanPass&& other) noexce
     context_ = std::exchange(other.context_, nullptr);
     logical_device_ = std::exchange(other.logical_device_, nullptr);
     handle_ = std::exchange(other.handle_, VK_NULL_HANDLE);
+    has_depth_ = std::exchange(other.has_depth_, false);
     color_attachments_ = std::exchange(other.color_attachments_, {});
     attachments_refs_ = std::exchange(other.attachments_refs_, {});
 
@@ -86,6 +89,7 @@ std::error_code sgf::rhi::VulkanPass::create(const PassCreateInfo& create_info) 
 
     color_attachments_.resize(create_info.color_attachments.size());
     attachments_refs_.resize(create_info.color_attachments.size());
+    has_depth_ = create_info.depth_stencil_attachment.has_value();
 
     for(size_t i = 0; i < create_info.color_attachments.size(); ++i)
     {
@@ -101,7 +105,7 @@ std::error_code sgf::rhi::VulkanPass::create(const PassCreateInfo& create_info) 
         vk_color_attachment.initialLayout = toVkImageLayout(color_attachment.initial_layout);
         vk_color_attachment.finalLayout = toVkImageLayout(color_attachment.final_layout);
 
-        VkAttachmentReference color_attachment_ref{};
+        VkAttachmentReference color_attachment_ref {};
         color_attachment_ref.attachment = i;
         color_attachment_ref.layout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
 
@@ -109,18 +113,39 @@ std::error_code sgf::rhi::VulkanPass::create(const PassCreateInfo& create_info) 
         attachments_refs_[i] = color_attachment_ref;
     }
 
+    VkAttachmentReference depth_ref {};
+    if(has_depth_)
+    {
+        const auto& depth_attachment = *create_info.depth_stencil_attachment;
+
+        VkAttachmentDescription vk_depth_attachment {};
+        vk_depth_attachment.format = toVkFormat(depth_attachment.format);
+        vk_depth_attachment.samples = toVkSampleCount(depth_attachment.storage_sample_count);
+        vk_depth_attachment.loadOp = toVkAttachmentLoadOp(depth_attachment.load_op);
+        vk_depth_attachment.storeOp = toVkAttachmentStoreOp(depth_attachment.store_op);
+        vk_depth_attachment.stencilLoadOp = toVkAttachmentLoadOp(depth_attachment.stencil_load_op);
+        vk_depth_attachment.stencilStoreOp = toVkAttachmentStoreOp(depth_attachment.stencil_store_op);
+        vk_depth_attachment.initialLayout = toVkImageLayout(depth_attachment.initial_layout);
+        vk_depth_attachment.finalLayout = toVkImageLayout(depth_attachment.final_layout);
+        color_attachments_.push_back(vk_depth_attachment);
+
+        depth_ref.attachment = static_cast<std::uint32_t>(color_attachments_.size() - 1);
+        depth_ref.layout = VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL;
+    }
+
     VkSubpassDescription subpass{};
     subpass.pipelineBindPoint = VK_PIPELINE_BIND_POINT_GRAPHICS;
     subpass.colorAttachmentCount = attachments_refs_.size();
     subpass.pColorAttachments = attachments_refs_.data();
+    subpass.pDepthStencilAttachment = has_depth_ ? &depth_ref : nullptr;
 
     VkSubpassDependency dependency{};
     dependency.srcSubpass = VK_SUBPASS_EXTERNAL;
     dependency.dstSubpass = 0;
-    dependency.srcStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
+    dependency.srcStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT;
     dependency.srcAccessMask = 0;
-    dependency.dstStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
-    dependency.dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
+    dependency.dstStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT;
+    dependency.dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
 
     VkRenderPassCreateInfo render_pass_info{};
     render_pass_info.sType = VK_STRUCTURE_TYPE_RENDER_PASS_CREATE_INFO;

@@ -12,6 +12,7 @@ import std;
 import sgf.core;
 import :swapchain;
 import :vulkan.vulkan_errors;
+import :vulkan.vulkan_image;
 
 export namespace sgf::rhi
 {
@@ -35,6 +36,7 @@ export namespace sgf::rhi
         [[nodiscard]] glm::ivec2 extent() const noexcept override;
         [[nodiscard]] Format format() const noexcept override;
         [[nodiscard]] std::uint16_t imagesCount() const noexcept override;
+        [[nodiscard]] IImage* image(std::uint16_t idx) noexcept override;
         [[nodiscard]] IImageView* imageView(std::uint16_t idx) noexcept override;
         [[nodiscard]] std::expected<AcquiredFrame, std::error_code> acquireNextFrame() noexcept override;
         [[nodiscard]] std::error_code present(const PresentInfo& present_info) noexcept override;
@@ -57,6 +59,7 @@ export namespace sgf::rhi
         VkPresentModeKHR present_mode_ = VK_PRESENT_MODE_MAILBOX_KHR;
         VkExtent2D extent_ {};
 
+        core::Vector<VulkanImage> images_;
         core::Vector<VulkanImageView> images_view_;
 
         core::Vector<VkSemaphore> image_available_semaphores_;
