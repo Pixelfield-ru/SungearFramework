@@ -58,7 +58,7 @@ if(MSVC)
     endif()
 
     set(MSVC_RUNTIME "static")
-elseif()
+else()
     # multiple definition because of bullet library
     set(CMAKE_SHARED_LINKER_FLAGS "-Wl,-export-dynamic -Wl,-Bsymbolic")
 endif()
