@@ -28,34 +28,53 @@ VkBool32 sgf::rhi::debugCallback(VkDebugUtilsMessageSeverityFlagBitsEXT message_
                             const VkDebugUtilsMessengerCallbackDataEXT* p_callback_data,
                             void* p_user_data)
 {
-    std::string msg_type = "unknown";
+    const auto* callback = static_cast<const core::LogCallback*>(p_user_data);
+
+    core::String msg_type = "unknown";
     if(message_type == VK_DEBUG_UTILS_MESSAGE_TYPE_GENERAL_BIT_EXT) { msg_type = "general"; }
     else if(message_type == VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT) { msg_type = "validation"; }
     else if(message_type == VK_DEBUG_UTILS_MESSAGE_TYPE_PERFORMANCE_BIT_EXT) { msg_type = "performance"; }
 
-    std::string msg_severity = "unknown";
+    core::String msg_severity = "unknown";
+    auto level = core::LogLevel::kInfo;
     if(message_severity == VK_DEBUG_UTILS_MESSAGE_SEVERITY_INFO_BIT_EXT) { msg_severity = "info"; }
-    else if(message_severity == VK_DEBUG_UTILS_MESSAGE_SEVERITY_VERBOSE_BIT_EXT) { msg_severity = "verbose"; }
-    else if(message_severity == VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT) { msg_severity = "warn"; }
-    else if(message_severity == VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT) { msg_severity = "error"; }
-
-    core::String objects_desc;
-    for(std::uint32_t i = 0; i < p_callback_data->objectCount; ++i)
+    else if(message_severity == VK_DEBUG_UTILS_MESSAGE_SEVERITY_VERBOSE_BIT_EXT)
     {
-        auto& object = p_callback_data->pObjects[i];
-
-        objects_desc += "Handle: " + std::to_string(object.objectHandle) + ", type: " +
-                std::to_string(object.objectType);
-
-        if(object.pObjectName) { objects_desc += std::string(", name: ") + object.pObjectName; }
-
-        if(i != p_callback_data->objectCount - 1) { objects_desc += '\n'; }
+        msg_severity = "verbose";
+        level = core::LogLevel::kTrace;
+    }
+    else if(message_severity == VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT)
+    {
+        msg_severity = "warn";
+        level = core::LogLevel::kWarn;
+    }
+    else if(message_severity == VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT)
+    {
+        msg_severity = "error";
+        level = core::LogLevel::kError;
     }
 
-    std::cout << "Vulkan: [" + msg_severity + "] [" + msg_type + "] " + p_callback_data->pMessage << std::endl;
+    core::String objects_desc;
+    if(p_callback_data)
+    {
+        for(std::uint32_t i = 0; i < p_callback_data->objectCount; ++i)
+        {
+            auto& object = p_callback_data->pObjects[i];
+
+            objects_desc += "Handle: " + std::to_string(object.objectHandle) + ", type: " +
+                    std::to_string(object.objectType);
+
+            if(object.pObjectName) { objects_desc += std::string(", name: ") + object.pObjectName; }
+
+            if(i != p_callback_data->objectCount - 1) { objects_desc += '\n'; }
+        }
+    }
+
+    const char* message = p_callback_data && p_callback_data->pMessage ? p_callback_data->pMessage : "";
+    core::LogCallback::print(callback, level, "Vulkan: [" + msg_severity + "] [" + msg_type + "] " + message);
     if(!objects_desc.empty())
     {
-        std::cout << "Associated objects:\n" << objects_desc << std::endl;
+        core::LogCallback::print(callback, level, core::String("Associated objects:\n") + objects_desc);
     }
 
     return VK_FALSE;
@@ -157,7 +176,7 @@ std::error_code sgf::rhi::VulkanContext::create(VulkanContextCreateInfo create_i
     debug_messenger_create_info.messageSeverity = VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT;
     debug_messenger_create_info.messageType = VK_DEBUG_UTILS_MESSAGE_TYPE_GENERAL_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_TYPE_PERFORMANCE_BIT_EXT;
     debug_messenger_create_info.pfnUserCallback = create_info.api_debug_output_func ? create_info.api_debug_output_func : debugCallback;
-    debug_messenger_create_info.pUserData = nullptr;
+    debug_messenger_create_info.pUserData = const_cast<core::LogCallback*>(output.rhi_debug_output);
 
     VkApplicationInfo app_info {};
     app_info.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO;
