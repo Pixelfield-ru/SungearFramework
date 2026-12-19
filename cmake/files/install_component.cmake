@@ -67,10 +67,8 @@ function(install_component_validate)
 endfunction()
 
 function(install_component)
-    set(options
-        NO_HEADERS)
+    set(options "")
     set(oneValueArgs
-        INSTALL_DIR_REGEX
         TARGET_NAME)
     set(multiValueArgs "")
     cmake_parse_arguments(
@@ -93,33 +91,29 @@ function(install_component)
         LIBRARY_NAMESPACE_COLON
         ${LIBRARY_NAMESPACE})
 
-    if(NOT PARAMS_NO_HEADERS)
-        set(tdir "${PROJECT_SOURCE_DIR}")
-        if(EXISTS "${tdir}/include/")
-            install(
-                DIRECTORY "${tdir}/include/"
-                DESTINATION include
-                COMPONENT ${PARAMS_TARGET_NAME})
-        endif()
-        if(DEFINED PARAMS_INSTALL_DIR_REGEX)
-            install(
-                DIRECTORY "${tdir}/include/"
-                DESTINATION include
-                COMPONENT ${PARAMS_TARGET_NAME}
-                REGEX ${PARAMS_INSTALL_DIR_REGEX}
-                EXCLUDE)
-        endif()
+    set(module_install_args "")
+    set(module_export_args "")
+    get_target_property(module_sets "${PARAMS_TARGET_NAME}" INTERFACE_CXX_MODULE_SETS)
+    if(module_sets)
+        foreach(module_set IN LISTS module_sets)
+            list(APPEND module_install_args
+                FILE_SET "${module_set}"
+                DESTINATION "lib/cmake/${LIBRARY_NAMESPACE}/src/${PARAMS_TARGET_NAME}")
+        endforeach()
+        set(module_export_args CXX_MODULES_DIRECTORY .)
     endif()
 
     install(
         TARGETS ${PARAMS_TARGET_NAME}
         EXPORT ${LIBRARY_NAMESPACE}-${PARAMS_TARGET_NAME}-targets
+        ${module_install_args}
         COMPONENT ${PARAMS_TARGET_NAME})
     install(
         EXPORT ${LIBRARY_NAMESPACE}-${PARAMS_TARGET_NAME}-targets
         FILE ${LIBRARY_NAMESPACE}-${PARAMS_TARGET_NAME}-targets.cmake
         NAMESPACE ${LIBRARY_NAMESPACE_COLON}::
         DESTINATION lib/cmake/${LIBRARY_NAMESPACE}
+        ${module_export_args}
         COMPONENT ${PARAMS_TARGET_NAME})
 
     set_property(GLOBAL APPEND PROPERTY SGF_COMPONENTS "${PARAMS_TARGET_NAME}")

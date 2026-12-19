@@ -47,11 +47,10 @@ function(handle_version)
             "Call handle_version() after add_library().")
     endif()
     set(tdir "${CMAKE_CURRENT_BINARY_DIR}/generated")
-    file(MAKE_DIRECTORY "${tdir}/include/${LIBRARY_NAMESPACE}/${PARAM_NAME}")
     file(MAKE_DIRECTORY "${tdir}/sources")
     configure_file(
-        ${_handle_version_current_dir}/version.h.in
-        ${tdir}/include/${LIBRARY_NAMESPACE}/${PARAM_NAME}/version.h
+        ${_handle_version_current_dir}/version.cppm.in
+        ${tdir}/sources/version.cppm
         @ONLY)
     configure_file(
         ${_handle_version_current_dir}/version_thin.cpp.in
@@ -67,13 +66,15 @@ function(handle_version)
         @ONLY)
     target_sources(
         ${PARAM_TARGET_NAME}
+        PUBLIC
+            FILE_SET modules
+            TYPE CXX_MODULES
+            BASE_DIRS "${tdir}/sources"
+            FILES "${tdir}/sources/version.cppm")
+    target_sources(
+        ${PARAM_TARGET_NAME}
         PRIVATE
-            "${tdir}/include/${LIBRARY_NAMESPACE}/${PARAM_NAME}/version.h"
             "${tdir}/sources/version_thin.cpp"
             "${tdir}/sources/version_wide.cpp"
             "${tdir}/sources/version_u8.cpp")
-    target_include_directories(
-        ${PARAM_TARGET_NAME}
-        PRIVATE
-            "${tdir}/include")
 endfunction()

@@ -6,12 +6,6 @@
 
 #include "sgf/core/utility/macroses.h"
 
-namespace sgf::serialization
-{
-    template<typename>
-    struct SerializerSpec;
-}
-
 #define SGF_SERIALIZER_ADD_CONNECTION(Base, Derived, ...) \
 auto SGF_CONCAT(_SG_DECLARE_DESERIALIZER_SPEC_, __LINE__) = []() { \
     static sgf::serialization::TypesConnection<Base, Derived, ##__VA_ARGS__> connection; \

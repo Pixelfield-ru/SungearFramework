@@ -1,9 +1,12 @@
 add_subdirectory(core)
+add_subdirectory(shading)
 add_subdirectory(serialization)
 add_subdirectory(runtime)
 add_subdirectory(platform)
 add_subdirectory(rhi)
 add_subdirectory(assets)
 add_subdirectory(scene)
+add_subdirectory(render)
+add_subdirectory(app)
 
 sgf_install_package()

@@ -4,7 +4,7 @@ include(cmake/cmake_utils.cmake)
 set(LIBRARY_NAMESPACE sgf)
 set(CODE_NAMESPACE sgf)
 
-cmake_minimum_required(VERSION 3.22)
+cmake_minimum_required(VERSION 4.5)
 project(SungearEngine)
 
 set(CMAKE_CXX_STANDARD 23)
@@ -58,7 +58,7 @@ if(MSVC)
     endif()
 
     set(MSVC_RUNTIME "static")
-elseif()
+else()
     # multiple definition because of bullet library
     set(CMAKE_SHARED_LINKER_FLAGS "-Wl,-export-dynamic -Wl,-Bsymbolic")
 endif()
