@@ -79,6 +79,24 @@ std::error_code sgf::runtime::SystemGraph::build(
                 const auto other_sys_reads = other.system->reads();
                 const auto other_sys_writes = other.system->writes();
 
+                const auto reads_without_write = [](std::span<const std::uint32_t> reads,
+                                                    std::span<const std::uint32_t> writes,
+                                                    std::uint32_t type) {
+                    return std::ranges::contains(reads, type) &&
+                        !std::ranges::contains(writes, type);
+                };
+
+                const auto has_product_dependency = [&](ISystem& writer, ISystem& reader) {
+                    for(const auto product : writer.writes())
+                    {
+                        if(reads_without_write(reader.reads(), reader.writes(), product))
+                        {
+                            return true;
+                        }
+                    }
+                    return false;
+                };
+
                 const bool other_reads =
                     std::ranges::contains(other_sys_reads, write_id);
                 const bool other_writes =
@@ -86,8 +104,13 @@ std::error_code sgf::runtime::SystemGraph::build(
 
                 const bool writer_to_reader =
                     other_reads && !other_writes;
+                // Shared writes are ordered by insertion, unless a produced type
+                // already requires the opposite order.
                 const bool writer_to_writer =
-                    other_writes && node.index < other.index;
+                    other_writes &&
+                    node.index < other.index &&
+                    !has_product_dependency(*node.system, *other.system) &&
+                    !has_product_dependency(*other.system, *node.system);
 
                 // no edge (nodes dont depend on each other)
                 if (!writer_to_reader && !writer_to_writer)

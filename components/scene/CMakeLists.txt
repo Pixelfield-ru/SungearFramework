@@ -27,8 +27,10 @@ target_link_libraries(
     ${PROJECT_NAME}
     PRIVATE
         glm::glm
+        EnTT::EnTT
     PUBLIC
         sgf::core
+        sgf::runtime
 )
 
 target_include_directories(

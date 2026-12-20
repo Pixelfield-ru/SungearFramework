@@ -1,0 +1,190 @@
+//
+// Created by stuka on 20.12.2026.
+//
+
+module;
+#include "sgf/core/utility/assert.h"
+#include <entt/entity/registry.hpp>
+
+export module sgf.scene:scene;
+
+import std;
+import sgf.core;
+import :allocator;
+import :entity;
+
+namespace sgf::scene::detail
+{
+    using Registry = entt::basic_registry<entt::entity, Allocator<entt::entity>>;
+}
+
+export namespace sgf::scene
+{
+    /// ECS world. Owns entities and component storages.
+    /// The EnTT registry stays inside this type.
+    struct Scene final
+    {
+        using allocator_type = std::pmr::polymorphic_allocator<>;
+
+        explicit Scene(const allocator_type& alloc = {}) :
+            allocator_(alloc),
+            registry_(detail::Allocator<entt::entity> { allocator_.resource() })
+        { }
+        Scene(const Scene&) = delete;
+        Scene(Scene&& other) noexcept :
+            allocator_(other.allocator_),
+            registry_(std::move(other.registry_))
+        { }
+        Scene(Scene&& other, const allocator_type& alloc) :
+            allocator_(alloc),
+            registry_(std::move(other.registry_))
+        {
+            SGF_ASSERT(allocator_.resource() == other.allocator_.resource(),
+                       "Scene move requires the same memory resource");
+        }
+
+        ~Scene() = default;
+
+        [[nodiscard]] allocator_type get_allocator() const noexcept
+        {
+            return allocator_;
+        }
+
+        /// Creates an empty entity.
+        [[nodiscard]] Entity create()
+        {
+            return registry_.create();
+        }
+
+        void destroy(Entity entity)
+        {
+            SGF_ASSERT(alive(entity), "Entity is not alive");
+            registry_.destroy(entity);
+        }
+
+        [[nodiscard]] bool alive(Entity entity) const
+        {
+            return registry_.valid(entity);
+        }
+
+        template<Component T, typename... Args>
+        decltype(auto) emplace(Entity entity, Args&&... args)
+        {
+            SGF_ASSERT(alive(entity), "Entity is not alive");
+            SGF_ASSERT(!has<T>(entity), "Entity already has this component");
+
+            if constexpr(std::is_empty_v<T>)
+            {
+                registry_.emplace<T>(entity);
+            }
+            else if constexpr(std::uses_allocator_v<T, allocator_type>)
+            {
+                return registry_.emplace<T>(
+                    entity,
+                    std::make_obj_using_allocator<T>(allocator_, std::forward<Args>(args)...));
+            }
+            else
+            {
+                return registry_.emplace<T>(entity, std::forward<Args>(args)...);
+            }
+        }
+
+        template<Component T>
+        [[nodiscard]] decltype(auto) get(Entity entity)
+        {
+            SGF_ASSERT(has<T>(entity), "Entity does not have this component");
+            return registry_.get<T>(entity);
+        }
+
+        template<Component T>
+        [[nodiscard]] decltype(auto) get(Entity entity) const
+        {
+            SGF_ASSERT(has<T>(entity), "Entity does not have this component");
+            return registry_.get<T>(entity);
+        }
+
+        template<Component T>
+        requires (!std::is_empty_v<T>)
+        [[nodiscard]] T* tryGet(Entity entity) noexcept
+        {
+            return registry_.try_get<T>(entity);
+        }
+
+        template<Component T>
+        requires (!std::is_empty_v<T>)
+        [[nodiscard]] const T* tryGet(Entity entity) const noexcept
+        {
+            return registry_.try_get<T>(entity);
+        }
+
+        template<Component T>
+        [[nodiscard]] bool has(Entity entity) const
+        {
+            return registry_.all_of<T>(entity);
+        }
+
+        template<Component T>
+        void remove(Entity entity)
+        {
+            SGF_ASSERT(has<T>(entity), "Entity does not have this component");
+            registry_.remove<T>(entity);
+        }
+
+        /// Invokes fn for every entity that has Ts.
+        /// Callback: void(Entity, Ts&...) or void(Ts&...).
+        template<Component... Ts, typename Fn>
+        requires (sizeof...(Ts) > 0)
+        void each(Fn&& fn)
+        {
+            registry_.view<Ts...>().each(std::forward<Fn>(fn));
+        }
+
+        template<Component... Ts, typename Fn>
+        requires (sizeof...(Ts) > 0)
+        void each(Fn&& fn) const
+        {
+            registry_.view<Ts...>().each(std::forward<Fn>(fn));
+        }
+
+        /// Visits every component of entity. Callback: void(std::uint32_t type, void* value).
+        /// type is the EnTT storage id. value is null for empty tag components.
+        template<typename Fn>
+        void visit(Entity entity, Fn&& fn)
+        {
+            SGF_ASSERT(alive(entity), "Entity is not alive");
+
+            for(auto [type, storage] : registry_.storage())
+            {
+                if(!storage.contains(entity)) continue;
+                fn(static_cast<std::uint32_t>(type), storage.value(entity));
+            }
+        }
+
+        template<typename Fn>
+        void visit(Entity entity, Fn&& fn) const
+        {
+            SGF_ASSERT(alive(entity), "Entity is not alive");
+
+            for(auto [type, storage] : registry_.storage())
+            {
+                if(!storage.contains(entity)) continue;
+                fn(static_cast<std::uint32_t>(type), storage.value(entity));
+            }
+        }
+
+        Scene& operator=(const Scene&) = delete;
+        Scene& operator=(Scene&& other) noexcept
+        {
+            if(this == std::addressof(other)) return *this;
+
+            SGF_ASSERT(allocator_.resource() == other.allocator_.resource(),
+                       "Scene move requires the same memory resource");
+            registry_ = std::move(other.registry_);
+            return *this;
+        }
+
+    private:
+        allocator_type allocator_;
+        detail::Registry registry_;
+    };
+}

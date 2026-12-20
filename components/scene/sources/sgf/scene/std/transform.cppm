@@ -14,14 +14,14 @@ export namespace sgf::scene
     struct Transform final
     {
         glm::vec3 position {};
-        glm::quat rotation {};
-        glm::vec3 scale {};
+        glm::quat rotation { 1.0f, 0.0f, 0.0f, 0.0f };
+        glm::vec3 scale { 1.0f, 1.0f, 1.0f };
 
-        glm::vec3 right { -1, 0, 0 };
-        glm::vec3 forward { 0, 0, -1 };
-        glm::vec3 up { 0, 1, 0 };
+        glm::vec3 right { -1.0f, 0.0f, 0.0f };
+        glm::vec3 forward { 0.0f, 0.0f, -1.0f };
+        glm::vec3 up { 0.0f, 1.0f, 0.0f };
 
-        glm::mat4 model {};
+        glm::mat4 model { 1.0f };
     };
 
     struct TransformComponent final
