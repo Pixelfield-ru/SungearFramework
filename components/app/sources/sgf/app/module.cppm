@@ -3,3 +3,7 @@
 //
 
 export module sgf.app;
+
+export import sgf.core;
+export import sgf.assets;
+export import :mesh_component;

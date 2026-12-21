@@ -27,6 +27,7 @@ target_link_libraries(
     ${PROJECT_NAME}
     PUBLIC
         sgf::core
+        sgf::assets
 )
 
 install_component(

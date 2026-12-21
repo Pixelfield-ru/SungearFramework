@@ -39,9 +39,6 @@ export namespace sgf::scene
 
     private:
         static inline std::array read_ids_ { core::typeIndex<Scene>() };
-        static inline std::array write_ids_ {
-            core::typeIndex<Scene>(),
-            core::typeIndex<HierarchyReady>()
-        };
+        static inline std::array write_ids_ { core::typeIndex<HierarchyReady>() };
     };
 }

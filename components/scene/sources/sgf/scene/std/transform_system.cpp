@@ -17,6 +17,7 @@ module sgf.scene;
 import std;
 import sgf.core;
 import sgf.runtime;
+import :active;
 import :entity;
 import :hierarchy;
 import :scene;
@@ -147,12 +148,18 @@ namespace sgf::scene
 
     std::error_code TransformSystem::initialize(runtime::SystemContext& context)
     {
+        if(!context.resources.hasType<TransformReady>())
+        {
+            context.resources.emplace<TransformReady>();
+        }
+
         return {};
     }
 
     std::error_code TransformSystem::execute(runtime::SystemContext& context)
     {
         update(context.resources.write<Scene>());
+
         return {};
     }
 
@@ -161,7 +168,7 @@ namespace sgf::scene
         const auto alloc = scene.get_allocator();
 
         core::Vector<Entity> entities { alloc };
-        scene.each<TransformComponent>([&](Entity entity, TransformComponent& transform) {
+        scene.each<TransformComponent>(Exclude<DisabledInHierarchy> {}, [&](Entity entity, TransformComponent& transform) {
             updateLocal(transform.local);
             entities.push_back(entity);
         });

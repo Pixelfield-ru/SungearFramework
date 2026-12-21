@@ -29,4 +29,10 @@ export namespace sgf::scene
         Transform local;
         Transform world;
     };
+
+    /// Produced by TransformSystem after world transforms are valid.
+    /// CameraSystem reads this type so it runs only on ready transforms.
+    struct TransformReady final
+    {
+    };
 }

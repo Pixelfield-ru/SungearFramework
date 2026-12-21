@@ -10,6 +10,7 @@ module sgf.scene;
 import std;
 import sgf.core;
 import sgf.runtime;
+import :active;
 import :entity;
 import :hierarchy;
 import :scene;
@@ -144,6 +145,8 @@ namespace sgf::scene
             addChild(scene, parent, entity);
         }
 
+        scene.updateActiveInHierarchy();
+        context.resources.write<HierarchyReady>();
         return {};
     }
 
@@ -182,6 +185,7 @@ namespace sgf::scene
 
         // add child into the parent
         addChild(scene, parent, child);
+        scene.updateActiveInHierarchy();
         return {};
     }
 
@@ -196,6 +200,8 @@ namespace sgf::scene
         {
             removeChild(scene, parent, child);
         }
+
+        scene.updateActiveInHierarchy();
     }
 
     void HierarchySystem::destroyHierarchy(Scene& scene, Entity entity)

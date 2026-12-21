@@ -10,8 +10,10 @@ export module sgf.scene:scene;
 
 import std;
 import sgf.core;
+import :active;
 import :allocator;
 import :entity;
+import :hierarchy;
 
 namespace sgf::scene::detail
 {
@@ -20,6 +22,12 @@ namespace sgf::scene::detail
 
 export namespace sgf::scene
 {
+    /// Exclude list for Scene::each.
+    template<typename... Ts>
+    struct Exclude final
+    {
+    };
+
     /// ECS world. Owns entities and component storages.
     /// The EnTT registry stays inside this type.
     struct Scene final
@@ -65,6 +73,70 @@ export namespace sgf::scene
         [[nodiscard]] bool alive(Entity entity) const
         {
             return registry_.valid(entity);
+        }
+
+        /// Turns the entity on or off. Children keep their own Disabled tag.
+        void setActive(Entity entity, bool active)
+        {
+            SGF_ASSERT(alive(entity), "Entity is not alive");
+
+            if(active)
+            {
+                if(has<Disabled>(entity)) remove<Disabled>(entity);
+            }
+            else if(!has<Disabled>(entity))
+            {
+                emplace<Disabled>(entity);
+            }
+
+            updateActiveInHierarchy();
+        }
+
+        /// True when the entity is alive and has no Disabled tag.
+        [[nodiscard]] bool active(Entity entity) const
+        {
+            return alive(entity) && !has<Disabled>(entity);
+        }
+
+        /// True when the entity and every ancestor are active.
+        [[nodiscard]] bool activeInHierarchy(Entity entity) const
+        {
+            auto current = entity;
+            while(current != kNullEntity)
+            {
+                if(!active(current)) return false;
+
+                const auto* link = tryGet<Parent>(current);
+                if(!link) break;
+
+                current = link->parent;
+            }
+
+            return true;
+        }
+
+        /// Rebuilds DisabledInHierarchy from Disabled and Parent.
+        void updateActiveInHierarchy()
+        {
+            core::Vector<Entity> entities { allocator_ };
+            for(const auto entity : registry_.storage<entt::entity>())
+            {
+                if(!registry_.valid(entity)) continue;
+                entities.push_back(entity);
+            }
+
+            for(const auto entity : entities)
+            {
+                const bool disabled = !activeInHierarchy(entity);
+                if(disabled)
+                {
+                    if(!has<DisabledInHierarchy>(entity)) emplace<DisabledInHierarchy>(entity);
+                }
+                else if(has<DisabledInHierarchy>(entity))
+                {
+                    remove<DisabledInHierarchy>(entity);
+                }
+            }
         }
 
         template<Component T, typename... Args>
@@ -144,6 +216,21 @@ export namespace sgf::scene
         void each(Fn&& fn) const
         {
             registry_.view<Ts...>().each(std::forward<Fn>(fn));
+        }
+
+        /// Invokes fn for every entity that has Ts and none of Excludes.
+        template<Component... Ts, Component... Excludes, typename Fn>
+        requires (sizeof...(Ts) > 0 && sizeof...(Excludes) > 0)
+        void each(Exclude<Excludes...>, Fn&& fn)
+        {
+            registry_.view<Ts...>(entt::exclude<Excludes...>).each(std::forward<Fn>(fn));
+        }
+
+        template<Component... Ts, Component... Excludes, typename Fn>
+        requires (sizeof...(Ts) > 0 && sizeof...(Excludes) > 0)
+        void each(Exclude<Excludes...>, Fn&& fn) const
+        {
+            registry_.view<Ts...>(entt::exclude<Excludes...>).each(std::forward<Fn>(fn));
         }
 
         /// Visits every component of entity. Callback: void(std::uint32_t type, void* value).

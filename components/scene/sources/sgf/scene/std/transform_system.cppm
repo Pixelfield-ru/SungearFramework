@@ -9,6 +9,7 @@ import sgf.core;
 import sgf.runtime;
 import :hierarchy;
 import :scene;
+import :transform;
 
 export namespace sgf::scene
 {
@@ -27,7 +28,7 @@ export namespace sgf::scene
         std::error_code execute(runtime::SystemContext& context) override;
         std::error_code initialize(runtime::SystemContext& context) override;
 
-        /// Recomputes local model/axes and world transforms for every TransformComponent.
+        /// Recomputes local model/axes and world transforms for active entities.
         static void update(Scene& scene);
 
     private:
@@ -35,6 +36,6 @@ export namespace sgf::scene
             core::typeIndex<Scene>(),
             core::typeIndex<HierarchyReady>()
         };
-        static inline std::array write_ids_ { core::typeIndex<Scene>() };
+        static inline std::array write_ids_ { core::typeIndex<TransformReady>() };
     };
 }
