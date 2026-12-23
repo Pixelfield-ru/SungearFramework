@@ -32,6 +32,7 @@ export namespace sgf::render
 
     struct BaseColor : Parameter<glm::vec4> {};
     struct Metallic : Parameter<float> {};
+    struct Roughness : Parameter<float> {};
 
     /// Id is a distinct type derived from Parameter. Its value_type is the stored bytes.
     template<typename Id>
@@ -253,5 +254,10 @@ export namespace sgf::render
 
         Scene& operator=(const Scene&) = default;
         Scene& operator=(Scene&&) noexcept = default;
+    };
+
+    struct RenderSceneReady final
+    {
+        Scene scene;
     };
 }

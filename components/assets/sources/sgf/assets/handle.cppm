@@ -49,6 +49,18 @@ export namespace sgf::assets
             return type_id_;
         }
 
+        /// Reload and Handle::edit bump this value. An empty handle returns 0.
+        [[nodiscard]] std::uint32_t version() const noexcept
+        {
+            return slot_ ? slot_->version.load() : 0;
+        }
+
+        /// Changes when the slot receives a new asset. An empty handle returns 0.
+        [[nodiscard]] std::uint32_t generation() const noexcept
+        {
+            return slot_ ? slot_->generation.load() : 0;
+        }
+
         [[nodiscard]] AssetState state() const noexcept
         {
             if(!slot_) return AssetState::kUnloaded;

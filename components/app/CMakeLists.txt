@@ -25,9 +25,13 @@ handle_version()
 
 target_link_libraries(
     ${PROJECT_NAME}
+    PRIVATE
+        glm::glm
     PUBLIC
         sgf::core
         sgf::assets
+        sgf::scene
+        sgf::render
 )
 
 install_component(
