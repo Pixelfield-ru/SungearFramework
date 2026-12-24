@@ -19,7 +19,7 @@ import :convert;
 import :mesh_component;
 
 // todo: review
-namespace sgf::app
+namespace sgf::common::render
 {
     namespace
     {
@@ -36,7 +36,7 @@ namespace sgf::app
             }
         }
 
-        [[nodiscard]] std::uint64_t primitiveLayout(const assets::Model::Primitive& primitive)
+        [[nodiscard]] std::uint64_t primitiveHash(const assets::Model::Primitive& primitive)
         {
             std::uint64_t hash = kFnvOffset;
             const auto type = static_cast<std::uint8_t>(primitive.type);
@@ -60,9 +60,8 @@ namespace sgf::app
         {
             const ConvertInfo& info;
             ConvertCache& cache;
-            render::Scene& output;
+            sgf::render::Scene& output;
             core::UnorderedMap<assets::AssetId, std::uint32_t> material_indices;
-            bool materials_open = false;
 
             [[nodiscard]] std::error_code ensureSampler()
             {
@@ -93,6 +92,7 @@ namespace sgf::app
                 core::Vector<std::byte> expanded(cache.images.get_allocator());
                 const std::byte* pixels = image.pixels.data();
                 auto channels = image.channels;
+                // add alpha channel to allow the gpu to sample the image and to set an optimal tiling for the image
                 if(channels == 3)
                 {
                     expanded.resize(texel_count * 4);
@@ -103,6 +103,7 @@ namespace sgf::app
                         expanded[texel * 4 + 2] = image.pixels[texel * 3 + 2];
                         expanded[texel * 4 + 3] = std::byte { 255 };
                     }
+
                     pixels = expanded.data();
                     channels = 4;
                 }
@@ -111,6 +112,7 @@ namespace sgf::app
                     : channels == 2 ? rhi::Format::kRg8Unorm
                     : rhi::Format::kRgba8Unorm;
 
+                // create image
                 rhi::ImageCreateInfo image_info;
                 image_info.context = info.context;
                 image_info.logical_device = info.device;
@@ -121,6 +123,7 @@ namespace sgf::app
                 auto created = info.device->createImage(image_info, cache.images.get_allocator());
                 if(!created) return created.error();
 
+                // put the data
                 rhi::ImageUpdateInfo update;
                 update.data = const_cast<std::byte*>(pixels);
                 update.extent = image_info.extent;
@@ -134,6 +137,7 @@ namespace sgf::app
                 gpu.width = image.width;
                 gpu.height = image.height;
                 gpu.channels = image.channels;
+
                 return {};
             }
 
@@ -193,18 +197,18 @@ namespace sgf::app
             }
 
             [[nodiscard]] std::error_code meshGpu(ConvertCache::MeshKey key,
-                                                   const assets::Model::Primitive& source,
-                                                   std::uint32_t version,
-                                                   std::uint32_t generation,
-                                                   const ConvertCache::MeshGpu*& gpu)
+                                                  const assets::Model::Primitive& source,
+                                                  std::uint32_t version,
+                                                  std::uint32_t generation,
+                                                  const ConvertCache::MeshGpu*& gpu)
             {
-                const auto layout = primitiveLayout(source);
+                const auto primitive_hash = primitiveHash(source);
                 if(const auto found = cache.meshes.find(key); found != cache.meshes.end())
                 {
                     const auto& stored = found->second;
                     if(stored.version == version &&
                        stored.generation == generation &&
-                       stored.layout == layout)
+                       stored.primitive_hash == primitive_hash)
                     {
                         gpu = &stored;
                         return {};
@@ -254,7 +258,7 @@ namespace sgf::app
                 stored.indices = std::move(*index_buffer);
                 stored.version = version;
                 stored.generation = generation;
-                stored.layout = layout;
+                stored.primitive_hash = primitive_hash;
                 cache.meshes.insert_or_assign(key, std::move(stored));
                 gpu = &cache.meshes.find(key)->second;
                 return {};
@@ -265,7 +269,7 @@ namespace sgf::app
                 if(const auto error = ensureSampler()) return error;
 
                 auto source = material;
-                const assets::Material* asset = nullptr;
+                const assets::Material* asset {};
                 if(source.assetId() != 0 || source)
                 {
                     source.wait();
@@ -274,31 +278,23 @@ namespace sgf::app
                 }
 
                 const auto key = asset ? source.assetId() : assets::AssetId {};
-                if(materials_open)
+                if(const auto found = material_indices.find(key); found != material_indices.end())
                 {
-                    if(const auto found = material_indices.find(key); found != material_indices.end())
-                    {
-                        index = found->second;
-                        return {};
-                    }
-                }
-                else
-                {
-                    material_indices.clear();
-                    materials_open = true;
+                    index = found->second;
+                    return {};
                 }
 
-                const rhi::IImageView* white = nullptr;
+                const rhi::IImageView* white {};
                 if(const auto error = ensureWhite(white)) return error;
 
                 const auto allocator = output.get_allocator();
-                render::Material created(render::ParameterList<render::BaseColor, render::Metallic, render::Roughness> {}, allocator);
+                sgf::render::Material created(sgf::render::ParameterList<sgf::render::BaseColor, sgf::render::Metallic, sgf::render::Roughness> {}, allocator);
                 const auto color = asset ? asset->base_color : glm::vec4(1.0f);
                 const auto metallic = asset ? asset->metallic : 0.0f;
                 const auto roughness = asset ? asset->roughness : 1.0f;
-                if(const auto error = created.setParameter<render::BaseColor>(color)) return error;
-                if(const auto error = created.setParameter<render::Metallic>(metallic)) return error;
-                if(const auto error = created.setParameter<render::Roughness>(roughness)) return error;
+                if(const auto error = created.setParameter<sgf::render::BaseColor>(color)) return error;
+                if(const auto error = created.setParameter<sgf::render::Metallic>(metallic)) return error;
+                if(const auto error = created.setParameter<sgf::render::Roughness>(roughness)) return error;
                 created.alpha = asset ? asset->alpha_mode : shading::AlphaMode::kOpaque;
                 created.double_sided = asset && asset->double_sided;
 
@@ -319,20 +315,20 @@ namespace sgf::app
             }
 
             [[nodiscard]] std::error_code appendPrimitive(ConvertCache::MeshKey key,
-                                                           const assets::Model::Primitive& source,
-                                                           const assets::Handle<assets::Material>& material,
-                                                           std::uint32_t version,
-                                                           std::uint32_t generation,
-                                                           const glm::mat4& world)
+                                                          const assets::Model::Primitive& source,
+                                                          const assets::Handle<assets::Material>& material,
+                                                          std::uint32_t version,
+                                                          std::uint32_t generation,
+                                                          const glm::mat4& world)
             {
-                const ConvertCache::MeshGpu* gpu = nullptr;
+                const ConvertCache::MeshGpu* gpu {};
                 if(const auto error = meshGpu(key, source, version, generation, gpu)) return error;
                 if(!gpu) return {};
 
-                std::uint32_t material_index = render::kInvalidIndex;
+                std::uint32_t material_index = sgf::render::kInvalidIndex;
                 if(const auto error = materialIndex(material, material_index)) return error;
 
-                render::Item item;
+                sgf::render::Item item;
                 item.vertices = gpu->vertices.get();
                 item.indices = gpu->indices.get();
                 item.index_count = gpu->index_count;
@@ -346,11 +342,13 @@ namespace sgf::app
             [[nodiscard]] std::error_code convertScene(const scene::Scene& source)
             {
                 std::error_code error;
+                // iterate through all entities with the MeshComponent
                 source.each<MeshComponent, scene::TransformComponent>(
                     scene::Exclude<scene::DisabledInHierarchy> {},
                     [&](const MeshComponent& mesh, const scene::TransformComponent& transform) {
                         if(error || !mesh.visible) return;
 
+                        // wait for model
                         auto model = mesh.model;
                         model.wait();
                         if(const auto model_error = model.error())
@@ -369,6 +367,7 @@ namespace sgf::app
 
                             const auto& source_primitive = primitives[primitive];
                             auto material = mesh.material;
+                            // if mesh component does not have custom material then select the primitive's material
                             if(!material && source_primitive.material && *source_primitive.material < asset->materials.size())
                             {
                                 material = asset->materials[*source_primitive.material];
@@ -380,11 +379,13 @@ namespace sgf::app
                                 primitive,
                                 true
                             };
+
                             error = appendPrimitive(key, source_primitive, material,
                                                     model.version(), model.generation(),
                                                     transform.world.model);
                         }
                     });
+
                 return error;
             }
 
@@ -475,9 +476,11 @@ namespace sgf::app
         device = nullptr;
     }
 
-    std::error_code convert(const ConvertInfo& info, ConvertResult& result)
+    std::expected<ConvertResult, std::error_code> convert(const ConvertInfo& info)
     {
-        if(!info.context || !info.device) return core::Error::kInvalidArgument;
+        ConvertResult result;
+
+        if(!info.context || !info.device) return std::unexpected(core::Error::kInvalidArgument);
 
         ConvertCache& cache = info.cache ? *info.cache : result.cache;
         if(cache.context != info.context || cache.device != info.device)
@@ -490,38 +493,54 @@ namespace sgf::app
         result.scene.materials.clear();
         result.scene.items.clear();
 
-        Converter converter { info, cache, result.scene, {}, false };
+        Converter converter { info, cache, result.scene, {} };
 
         if(const auto* source = std::get_if<const scene::Scene*>(&info.source))
         {
-            if(!*source) return core::Error::kInvalidArgument;
-            return converter.convertScene(**source);
+            if(!*source) return std::unexpected(core::Error::kInvalidArgument);
+            if(const auto err = converter.convertScene(**source))
+            {
+                return std::unexpected(err);
+            }
+
+            return result;
         }
 
         if(const auto* handle = std::get_if<assets::Handle<assets::Model>>(&info.source))
         {
             auto model = *handle;
             model.wait();
-            if(const auto error = model.error()) return error;
+            if(const auto error = model.error()) return std::unexpected(error);
             const auto* asset = model.get();
-            if(!asset) return core::Error::kInvalidArgument;
+            if(!asset) return std::unexpected(core::Error::kInvalidArgument);
 
             const ConvertCache::MeshKey owner { model.assetId(), 0, 0, true };
-            return converter.convertModel(*asset, owner, model.version(), model.generation());
+            if(const auto err = converter.convertModel(*asset, owner, model.version(), model.generation()))
+            {
+                return std::unexpected(err);
+            }
+
+            return result;
         }
 
         if(const auto* model = std::get_if<const assets::Model*>(&info.source))
         {
-            if(!*model) return core::Error::kInvalidArgument;
+            if(!*model) return std::unexpected(core::Error::kInvalidArgument);
             const ConvertCache::MeshKey owner {
                 static_cast<std::uint64_t>(reinterpret_cast<std::uintptr_t>(*model)),
                 0,
                 0,
                 false
             };
-            return converter.convertModel(**model, owner, 0, 0);
+
+            if(const auto err = converter.convertModel(**model, owner, 0, 0))
+            {
+                return std::unexpected(err);
+            }
+
+            return result;
         }
 
-        return core::Error::kInvalidArgument;
+        return std::unexpected(core::Error::kInvalidArgument);
     }
 }

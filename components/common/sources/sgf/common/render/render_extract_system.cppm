@@ -12,12 +12,12 @@ import sgf.runtime;
 import sgf.scene;
 import :convert;
 
-export namespace sgf::app
+export namespace sgf::common::render
 {
-    /// When dirty is set, RenderExtractSystem converts the ECS scene again.
+    /// When dirty is set, ExtractSystem converts the ECS scene again.
     /// The system clears dirty after a successful conversion.
     /// context and device create the buffers, images and sampler.
-    struct RenderExtractSettings final
+    struct ExtractSettings final
     {
         const rhi::IContext* context {};
         rhi::ILogicalDevice* device {};
@@ -25,9 +25,9 @@ export namespace sgf::app
     };
 
     /// Converts the ECS scene into a render scene when ExtractSettings::dirty is set.
-    struct RenderExtractSystem final : runtime::ISystem
+    struct ExtractSystem final : runtime::ISystem
     {
-        RenderExtractSystem()
+        ExtractSystem()
         {
             execution_domain_ = core::ExecutionDomain::kCurrent;
             schedule_ = runtime::SystemScheduleType::kFrame;
@@ -45,11 +45,11 @@ export namespace sgf::app
         static inline std::array read_ids_ {
             core::typeIndex<scene::Scene>(),
             core::typeIndex<scene::TransformReady>(),
-            core::typeIndex<RenderExtractSettings>()
+            core::typeIndex<ExtractSettings>()
         };
         static inline std::array write_ids_ {
-            core::typeIndex<render::RenderSceneReady>(),
-            core::typeIndex<RenderExtractSettings>()
+            core::typeIndex<sgf::render::RenderSceneReady>(),
+            core::typeIndex<ExtractSettings>()
         };
     };
 }

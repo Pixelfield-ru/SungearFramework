@@ -6,7 +6,7 @@ export module sgf.app:mesh_component;
 
 import sgf.assets;
 
-export namespace sgf::app
+export namespace sgf::common::render
 {
     /// Mesh of a model attached to an entity.
     /// An empty material uses the primitive materials of the model.

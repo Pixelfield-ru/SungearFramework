@@ -15,11 +15,11 @@ import sgf.render;
 import sgf.rhi;
 import sgf.scene;
 
-export namespace sgf::app
+export namespace sgf::common::render
 {
     /// GPU buffers and textures reused across conversions.
     /// A cached mesh or image is uploaded again when its asset version,
-    /// generation, or polygon layout changes.
+    /// generation, or primitive changes.
     struct ConvertCache final
     {
         struct MeshKey final
@@ -57,7 +57,7 @@ export namespace sgf::app
             std::uint32_t index_count {};
             std::uint32_t version {};
             std::uint32_t generation {};
-            std::uint64_t layout {};
+            std::uint64_t primitive_hash {};
         };
 
         struct ImageGpu final
@@ -88,7 +88,6 @@ export namespace sgf::app
     };
 
     using ConvertSource = std::variant<
-        std::monostate,
         const scene::Scene*,
         assets::Handle<assets::Model>,
         const assets::Model*>;
@@ -112,5 +111,5 @@ export namespace sgf::app
 
     /// Builds a render scene from an ECS scene, a model handle, or a model.
     /// Creates or reuses vertex buffers, index buffers and textures.
-    [[nodiscard]] std::error_code convert(const ConvertInfo& info, ConvertResult& result);
+    [[nodiscard]] std::expected<ConvertResult, std::error_code> convert(const ConvertInfo& info);
 }
