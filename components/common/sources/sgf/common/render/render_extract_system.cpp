@@ -2,7 +2,7 @@
 // Created by stuka on 23.12.2026.
 //
 
-module sgf.app;
+module sgf.common;
 
 import std;
 import sgf.core;

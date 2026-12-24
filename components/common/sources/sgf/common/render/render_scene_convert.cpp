@@ -6,7 +6,7 @@ module;
 #include <glm/mat4x4.hpp>
 #include <glm/vec4.hpp>
 
-module sgf.app;
+module sgf.common;
 
 import std;
 import sgf.assets;

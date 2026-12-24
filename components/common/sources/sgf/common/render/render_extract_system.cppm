@@ -2,7 +2,7 @@
 // Created by stuka on 23.12.2026.
 //
 
-export module sgf.app:render_extract_system;
+export module sgf.common:render_extract_system;
 
 import std;
 import sgf.core;

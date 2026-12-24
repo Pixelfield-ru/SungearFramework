@@ -2,7 +2,7 @@
 // Created by stuka on 21.12.2026.
 //
 
-export module sgf.app:mesh_component;
+export module sgf.common:mesh_component;
 
 import sgf.assets;
 

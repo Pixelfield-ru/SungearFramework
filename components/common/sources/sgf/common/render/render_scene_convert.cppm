@@ -6,7 +6,7 @@ module;
 
 #include <glm/mat4x4.hpp>
 
-export module sgf.app:convert;
+export module sgf.common:convert;
 
 import std;
 import sgf.assets;
@@ -105,7 +105,7 @@ export namespace sgf::common::render
     /// render scene produced by convert. GPU pointers stay valid while cache lives.
     struct ConvertResult final
     {
-        render::Scene scene;
+        sgf::render::Scene scene;
         ConvertCache cache;
     };
 

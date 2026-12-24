@@ -385,7 +385,7 @@ std::error_code sgf::rhi::VulkanLogicalDevice::assureStagingBuffer(size_t size) 
     create_info.logical_device_ = this;
     create_info.type = BufferType::kTransferSrc;
     create_info.host_coherent = true;
-    create_info.size = staging_buffer_.valid() ? size : staging_buffer_min_size_;
+    create_info.size = size < staging_buffer_min_size_ ? staging_buffer_min_size_ : size;
 
     staging_buffer_.destroy();
     if(const auto res = staging_buffer_.create(create_info))
