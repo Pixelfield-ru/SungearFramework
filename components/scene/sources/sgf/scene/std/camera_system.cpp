@@ -64,6 +64,11 @@ namespace sgf::scene
 
     std::error_code CameraSystem::initialize(runtime::SystemContext& context)
     {
+        if(!context.resources.hasType<Scenes>())
+        {
+            context.resources.emplace<Scenes>(context.get_allocator());
+        }
+
         if(!context.resources.hasType<Viewport>())
         {
             context.resources.emplace<Viewport>();
@@ -80,7 +85,9 @@ namespace sgf::scene
     std::error_code CameraSystem::execute(runtime::SystemContext& context)
     {
         const auto& viewport = context.resources.read<Viewport>();
-        update(context.resources.write<Scene>(), viewport);
+        context.resources.write<Scenes>().eachActive([&](Scene& scene) {
+            update(scene, viewport);
+        });
 
         return {};
     }

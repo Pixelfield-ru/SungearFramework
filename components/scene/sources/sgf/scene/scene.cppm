@@ -34,22 +34,32 @@ export namespace sgf::scene
     {
         using allocator_type = std::pmr::polymorphic_allocator<>;
 
+        bool active = true;
+
         explicit Scene(const allocator_type& alloc = {}) :
             allocator_(alloc),
             registry_(detail::Allocator<entt::entity> { allocator_.resource() })
         { }
+        Scene(std::allocator_arg_t, const allocator_type& alloc) :
+            Scene(alloc)
+        { }
         Scene(const Scene&) = delete;
         Scene(Scene&& other) noexcept :
+            active(other.active),
             allocator_(other.allocator_),
             registry_(std::move(other.registry_))
         { }
         Scene(Scene&& other, const allocator_type& alloc) :
+            active(other.active),
             allocator_(alloc),
             registry_(std::move(other.registry_))
         {
             SGF_ASSERT(allocator_.resource() == other.allocator_.resource(),
                        "Scene move requires the same memory resource");
         }
+        Scene(std::allocator_arg_t, const allocator_type& alloc, Scene&& other) :
+            Scene(std::move(other), alloc)
+        { }
 
         ~Scene() = default;
 
@@ -93,7 +103,7 @@ export namespace sgf::scene
         }
 
         /// True when the entity is alive and has no Disabled tag.
-        [[nodiscard]] bool active(Entity entity) const
+        [[nodiscard]] bool entityActive(Entity entity) const
         {
             return alive(entity) && !has<Disabled>(entity);
         }
@@ -104,7 +114,7 @@ export namespace sgf::scene
             auto current = entity;
             while(current != kNullEntity)
             {
-                if(!active(current)) return false;
+                if(!entityActive(current)) return false;
 
                 const auto* link = tryGet<Parent>(current);
                 if(!link) break;
@@ -266,6 +276,7 @@ export namespace sgf::scene
 
             SGF_ASSERT(allocator_.resource() == other.allocator_.resource(),
                        "Scene move requires the same memory resource");
+            active = other.active;
             registry_ = std::move(other.registry_);
             return *this;
         }
@@ -273,5 +284,45 @@ export namespace sgf::scene
     private:
         allocator_type allocator_;
         detail::Registry registry_;
+    };
+
+    /// ECS worlds processed together. Inactive entries are skipped.
+    struct Scenes final
+    {
+        using allocator_type = std::pmr::polymorphic_allocator<>;
+
+        core::Vector<Scene> scenes;
+
+        explicit Scenes(const allocator_type& alloc = {}) :
+            scenes(alloc)
+        { }
+        Scenes(const Scenes&) = delete;
+        Scenes(Scenes&&) noexcept = default;
+        Scenes(Scenes&& other, const allocator_type& alloc) :
+            scenes(std::move(other.scenes), alloc)
+        { }
+
+        template<typename Fn>
+        void eachActive(Fn&& fn)
+        {
+            for(auto& scene : scenes)
+            {
+                if(!scene.active) continue;
+                fn(scene);
+            }
+        }
+
+        template<typename Fn>
+        void eachActive(Fn&& fn) const
+        {
+            for(const auto& scene : scenes)
+            {
+                if(!scene.active) continue;
+                fn(scene);
+            }
+        }
+
+        Scenes& operator=(const Scenes&) = delete;
+        Scenes& operator=(Scenes&&) noexcept = default;
     };
 }

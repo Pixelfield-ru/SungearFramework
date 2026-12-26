@@ -91,19 +91,8 @@ namespace sgf::scene
         return write_ids_;
     }
 
-    std::error_code HierarchySystem::initialize(runtime::SystemContext& context)
+    void repairHierarchy(Scene& scene)
     {
-        if(!context.resources.hasType<HierarchyReady>())
-        {
-            context.resources.emplace<HierarchyReady>();
-        }
-
-        return {};
-    }
-
-    std::error_code HierarchySystem::execute(runtime::SystemContext& context)
-    {
-        auto& scene = context.resources.write<Scene>();
         const auto alloc = scene.get_allocator();
 
         core::Vector<Entity> parents { alloc };
@@ -120,7 +109,7 @@ namespace sgf::scene
                parent == entity ||
                createsCycle(scene, entity, parent))
             {
-                clearParent(scene, entity);
+                HierarchySystem::clearParent(scene, entity);
             }
         }
 
@@ -146,7 +135,29 @@ namespace sgf::scene
         }
 
         scene.updateActiveInHierarchy();
-        context.resources.write<HierarchyReady>();
+    }
+
+    std::error_code HierarchySystem::initialize(runtime::SystemContext& context)
+    {
+        if(!context.resources.hasType<Scenes>())
+        {
+            context.resources.emplace<Scenes>(context.get_allocator());
+        }
+
+        if(!context.resources.hasType<HierarchyReady>())
+        {
+            context.resources.emplace<HierarchyReady>();
+        }
+
+        return {};
+    }
+
+    std::error_code HierarchySystem::execute(runtime::SystemContext& context)
+    {
+        context.resources.write<Scenes>().eachActive([](Scene& scene) {
+            repairHierarchy(scene);
+        });
+
         return {};
     }
 

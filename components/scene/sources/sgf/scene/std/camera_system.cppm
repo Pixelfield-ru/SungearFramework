@@ -33,7 +33,7 @@ export namespace sgf::scene
 
     private:
         static inline std::array read_ids_ {
-            core::typeIndex<Scene>(),
+            core::typeIndex<Scenes>(),
             core::typeIndex<TransformReady>(),
             core::typeIndex<Viewport>()
         };

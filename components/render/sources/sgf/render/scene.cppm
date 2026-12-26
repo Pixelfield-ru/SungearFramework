@@ -225,6 +225,15 @@ export namespace sgf::render
         std::uint32_t material = kInvalidIndex;
     };
 
+
+    struct Camera final
+    {
+        glm::mat4 view { 1.0f };
+        glm::mat4 projection { 1.0f };
+        glm::mat4 view_projection { 1.0f };
+        glm::mat4 world { 1.0f };
+    };
+
     struct Scene final
     {
         using allocator_type = std::pmr::polymorphic_allocator<>;
@@ -235,6 +244,9 @@ export namespace sgf::render
         explicit Scene(const allocator_type& alloc = {}) :
             materials(alloc),
             items(alloc)
+        { }
+        Scene(std::allocator_arg_t, const allocator_type& alloc) :
+            Scene(alloc)
         { }
         Scene(const Scene&) = default;
         Scene(const Scene& other, const allocator_type& alloc) :
@@ -256,8 +268,55 @@ export namespace sgf::render
         Scene& operator=(Scene&&) noexcept = default;
     };
 
+    /// Render scenes ready for drawing.
     struct RenderSceneReady final
     {
-        Scene scene;
+        using allocator_type = std::pmr::polymorphic_allocator<>;
+
+        struct Slot final
+        {
+            using allocator_type = std::pmr::polymorphic_allocator<>;
+
+            core::UniquePtr<Scene> scene;
+            core::Vector<Camera> cameras;
+
+            explicit Slot(const allocator_type& alloc = {}) :
+                cameras(alloc)
+            { }
+            Slot(std::allocator_arg_t, const allocator_type& alloc) :
+                Slot(alloc)
+            { }
+            Slot(const Slot&) = delete;
+            Slot(Slot&&) noexcept = default;
+            Slot(Slot&& other, const allocator_type& alloc) :
+                scene(std::move(other.scene)),
+                cameras(std::move(other.cameras), alloc)
+            { }
+            Slot(std::allocator_arg_t, const allocator_type& alloc, Slot&& other) :
+                Slot(std::move(other), alloc)
+            { }
+
+            [[nodiscard]] allocator_type get_allocator() const noexcept
+            {
+                return cameras.get_allocator();
+            }
+
+            Slot& operator=(const Slot&) = delete;
+            Slot& operator=(Slot&&) noexcept = default;
+        };
+
+        core::Vector<Slot> scenes;
+
+        explicit RenderSceneReady(const allocator_type& alloc = {}) :
+            scenes(alloc)
+        { }
+        RenderSceneReady(const RenderSceneReady&) = delete;
+        RenderSceneReady(RenderSceneReady&&) noexcept = default;
+        RenderSceneReady(RenderSceneReady&& other, const allocator_type& alloc) :
+            scenes(std::move(other.scenes), alloc)
+        { }
+
+        RenderSceneReady& operator=(const RenderSceneReady&) = delete;
+        RenderSceneReady& operator=(RenderSceneReady&&) noexcept = default;
     };
 }

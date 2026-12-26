@@ -148,6 +148,11 @@ namespace sgf::scene
 
     std::error_code TransformSystem::initialize(runtime::SystemContext& context)
     {
+        if(!context.resources.hasType<Scenes>())
+        {
+            context.resources.emplace<Scenes>(context.get_allocator());
+        }
+
         if(!context.resources.hasType<TransformReady>())
         {
             context.resources.emplace<TransformReady>();
@@ -158,7 +163,9 @@ namespace sgf::scene
 
     std::error_code TransformSystem::execute(runtime::SystemContext& context)
     {
-        update(context.resources.write<Scene>());
+        context.resources.write<Scenes>().eachActive([](Scene& scene) {
+            update(scene);
+        });
 
         return {};
     }

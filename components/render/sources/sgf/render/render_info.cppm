@@ -10,7 +10,7 @@ export module sgf.common:render_info;
 import std;
 import sgf.rhi;
 
-export namespace sgf::common::render
+export namespace sgf::render
 {
     struct RenderInfo final
     {
@@ -20,11 +20,5 @@ export namespace sgf::common::render
         platform::Window* window {};
         std::filesystem::path shaders;
         rhi::Format swapchain_format = rhi::Format::kBgra8Unorm;
-    };
-
-    struct CameraInfo final
-    {
-        glm::mat4 view_projection { 1.0f };
-        glm::mat4 world { 1.0f };
     };
 }

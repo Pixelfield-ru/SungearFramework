@@ -29,6 +29,9 @@ export namespace sgf::render
         using allocator_type = std::pmr::polymorphic_allocator<>;
 
         explicit Proxy(const allocator_type& alloc = {});
+        Proxy(std::allocator_arg_t, const allocator_type& alloc) :
+            Proxy(alloc)
+        { }
         Proxy(const Proxy&) = delete;
         Proxy(Proxy&&) = delete;
 

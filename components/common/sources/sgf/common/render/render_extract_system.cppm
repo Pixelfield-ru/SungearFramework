@@ -14,7 +14,7 @@ import :convert;
 
 export namespace sgf::common::render
 {
-    /// When dirty is set, ExtractSystem converts the ECS scene again.
+    /// When dirty is set, ExtractSystem converts every active ECS scene again.
     /// The system clears dirty after a successful conversion.
     /// context and device create the buffers, images and sampler.
     struct ExtractSettings final
@@ -24,7 +24,9 @@ export namespace sgf::common::render
         bool dirty = true;
     };
 
-    /// Converts the ECS scene into a render scene when ExtractSettings::dirty is set.
+    /// Converts every active ECS scene into its own render scene when ExtractSettings::dirty is set.
+    /// Copies active cameras into the matching slot every frame.
+    /// RenderSceneReady::scenes uses the same index as Scenes::scenes.
     struct ExtractSystem final : runtime::ISystem
     {
         ExtractSystem()
@@ -43,8 +45,9 @@ export namespace sgf::common::render
         ConvertCache cache_;
 
         static inline std::array read_ids_ {
-            core::typeIndex<scene::Scene>(),
+            core::typeIndex<scene::Scenes>(),
             core::typeIndex<scene::TransformReady>(),
+            core::typeIndex<scene::CameraReady>(),
             core::typeIndex<ExtractSettings>()
         };
         static inline std::array write_ids_ {

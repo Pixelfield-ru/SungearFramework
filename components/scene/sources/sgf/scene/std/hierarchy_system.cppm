@@ -38,7 +38,7 @@ export namespace sgf::scene
         static void destroyHierarchy(Scene& scene, Entity entity);
 
     private:
-        static inline std::array read_ids_ { core::typeIndex<Scene>() };
+        static inline std::array read_ids_ { core::typeIndex<Scenes>() };
         static inline std::array write_ids_ { core::typeIndex<HierarchyReady>() };
     };
 }
