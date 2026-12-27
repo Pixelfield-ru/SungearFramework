@@ -2,6 +2,12 @@
 // Created by stuka on 31.10.2026.
 //
 
+module;
+#include <glm/gtc/quaternion.hpp>
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
+#include <glm/vec4.hpp>
+
 export module sgf.serialization:spec.fwd.std;
 
 import std;
@@ -91,7 +97,7 @@ export namespace sgf::serialization
         static std::error_code deserialize(Serializer& serializer, FloatingT& value, ArgsT&&... args)
         {
             double tmp {};
-            if(const auto err = serializer.reader()->readFloat(value)) return err;
+            if(const auto err = serializer.reader()->readFloat(tmp)) return err;
 
             value = tmp;
             return {};
@@ -578,6 +584,128 @@ export namespace sgf::serialization
             }
 
             return {};
+        }
+    };
+
+    template<>
+    struct SerializerSpec<glm::vec2> final
+    {
+        static constexpr ValueType value_type = ValueType::kArray;
+
+        static std::error_code serialize(Serializer& serializer, const glm::vec2& value)
+        {
+            if(const auto err = serializer.serialize(value.x)) return err;
+            return serializer.serialize(value.y);
+        }
+
+        static std::error_code deserialize(Serializer& serializer, glm::vec2& value)
+        {
+            auto* reader = serializer.reader();
+            if(reader->kind() != FormatNode::kArray || reader->size() != 2) return Error::kTypeMismatch;
+
+            if(const auto err = reader->at(0)) return err;
+            if(const auto err = serializer.deserialize(value.x)) return err;
+            if(const auto err = reader->leave()) return err;
+
+            if(const auto err = reader->at(1)) return err;
+            if(const auto err = serializer.deserialize(value.y)) return err;
+            return reader->leave();
+        }
+    };
+
+    template<>
+    struct SerializerSpec<glm::vec3> final
+    {
+        static constexpr ValueType value_type = ValueType::kArray;
+
+        static std::error_code serialize(Serializer& serializer, const glm::vec3& value)
+        {
+            if(const auto err = serializer.serialize(value.x)) return err;
+            if(const auto err = serializer.serialize(value.y)) return err;
+            return serializer.serialize(value.z);
+        }
+
+        static std::error_code deserialize(Serializer& serializer, glm::vec3& value)
+        {
+            auto* reader = serializer.reader();
+            if(reader->kind() != FormatNode::kArray || reader->size() != 3) return Error::kTypeMismatch;
+
+            if(const auto err = reader->at(0)) return err;
+            if(const auto err = serializer.deserialize(value.x)) return err;
+            if(const auto err = reader->leave()) return err;
+
+            if(const auto err = reader->at(1)) return err;
+            if(const auto err = serializer.deserialize(value.y)) return err;
+            if(const auto err = reader->leave()) return err;
+
+            if(const auto err = reader->at(2)) return err;
+            if(const auto err = serializer.deserialize(value.z)) return err;
+            return reader->leave();
+        }
+    };
+
+    template<>
+    struct SerializerSpec<glm::vec4> final
+    {
+        static constexpr ValueType value_type = ValueType::kArray;
+
+        static std::error_code serialize(Serializer& serializer, const glm::vec4& value)
+        {
+            if(const auto err = serializer.serialize(value.x)) return err;
+            if(const auto err = serializer.serialize(value.y)) return err;
+            if(const auto err = serializer.serialize(value.z)) return err;
+            return serializer.serialize(value.w);
+        }
+
+        static std::error_code deserialize(Serializer& serializer, glm::vec4& value)
+        {
+            auto* reader = serializer.reader();
+            if(reader->kind() != FormatNode::kArray || reader->size() != 4) return Error::kTypeMismatch;
+
+            for(std::size_t index = 0; index < 4; ++index)
+            {
+                if(const auto err = reader->at(index)) return err;
+                if(const auto err = serializer.deserialize(value[static_cast<glm::vec4::length_type>(index)])) return err;
+                if(const auto err = reader->leave()) return err;
+            }
+
+            return {};
+        }
+    };
+
+    template<>
+    struct SerializerSpec<glm::quat> final
+    {
+        static constexpr ValueType value_type = ValueType::kArray;
+
+        static std::error_code serialize(Serializer& serializer, const glm::quat& value)
+        {
+            if(const auto err = serializer.serialize(value.x)) return err;
+            if(const auto err = serializer.serialize(value.y)) return err;
+            if(const auto err = serializer.serialize(value.z)) return err;
+            return serializer.serialize(value.w);
+        }
+
+        static std::error_code deserialize(Serializer& serializer, glm::quat& value)
+        {
+            auto* reader = serializer.reader();
+            if(reader->kind() != FormatNode::kArray || reader->size() != 4) return Error::kTypeMismatch;
+
+            if(const auto err = reader->at(0)) return err;
+            if(const auto err = serializer.deserialize(value.x)) return err;
+            if(const auto err = reader->leave()) return err;
+
+            if(const auto err = reader->at(1)) return err;
+            if(const auto err = serializer.deserialize(value.y)) return err;
+            if(const auto err = reader->leave()) return err;
+
+            if(const auto err = reader->at(2)) return err;
+            if(const auto err = serializer.deserialize(value.z)) return err;
+            if(const auto err = reader->leave()) return err;
+
+            if(const auto err = reader->at(3)) return err;
+            if(const auto err = serializer.deserialize(value.w)) return err;
+            return reader->leave();
         }
     };
 }

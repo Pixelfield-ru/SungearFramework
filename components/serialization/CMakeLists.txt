@@ -29,6 +29,7 @@ target_link_libraries(
         rapidjson
     PUBLIC
         sgf::core
+        glm::glm
 )
 
 target_include_directories(

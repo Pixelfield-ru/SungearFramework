@@ -31,6 +31,7 @@ target_link_libraries(
     PUBLIC
         sgf::core
         sgf::runtime
+        sgf::serialization
 )
 
 target_include_directories(

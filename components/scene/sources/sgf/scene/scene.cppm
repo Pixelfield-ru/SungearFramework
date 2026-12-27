@@ -4,14 +4,17 @@
 
 module;
 #include "sgf/core/utility/assert.h"
+#include "sgf/serialization/macroses.h"
 #include <entt/entity/registry.hpp>
 
 export module sgf.scene:scene;
 
 import std;
 import sgf.core;
+import sgf.serialization;
 import :active;
 import :allocator;
+export import :component_bindings;
 import :entity;
 import :hierarchy;
 
@@ -32,13 +35,16 @@ export namespace sgf::scene
     /// The EnTT registry stays inside this type.
     struct Scene final
     {
+        SGF_SERIALIZER_AS_FRIEND();
+
         using allocator_type = std::pmr::polymorphic_allocator<>;
 
         bool active = true;
 
         explicit Scene(const allocator_type& alloc = {}) :
             allocator_(alloc),
-            registry_(detail::Allocator<entt::entity> { allocator_.resource() })
+            registry_(detail::Allocator<entt::entity> { allocator_.resource() }),
+            types_(alloc)
         { }
         Scene(std::allocator_arg_t, const allocator_type& alloc) :
             Scene(alloc)
@@ -47,12 +53,14 @@ export namespace sgf::scene
         Scene(Scene&& other) noexcept :
             active(other.active),
             allocator_(other.allocator_),
-            registry_(std::move(other.registry_))
+            registry_(std::move(other.registry_)),
+            types_(std::move(other.types_))
         { }
         Scene(Scene&& other, const allocator_type& alloc) :
             active(other.active),
             allocator_(alloc),
-            registry_(std::move(other.registry_))
+            registry_(std::move(other.registry_)),
+            types_(std::move(other.types_), alloc)
         {
             SGF_ASSERT(allocator_.resource() == other.allocator_.resource(),
                        "Scene move requires the same memory resource");
@@ -155,6 +163,8 @@ export namespace sgf::scene
             SGF_ASSERT(alive(entity), "Entity is not alive");
             SGF_ASSERT(!has<T>(entity), "Entity already has this component");
 
+            rememberComponentType<T>();
+
             if constexpr(std::is_empty_v<T>)
             {
                 registry_.emplace<T>(entity);
@@ -243,30 +253,48 @@ export namespace sgf::scene
             registry_.view<Ts...>(entt::exclude<Excludes...>).each(std::forward<Fn>(fn));
         }
 
-        /// Visits every component of entity. Callback: void(std::uint32_t type, void* value).
-        /// type is the EnTT storage id. value is null for empty tag components.
+        /// Visits every component of entity.
+        /// Callback: void(std::uint32_t type, std::string_view name, void* value).
+        /// type is core::stableTypeHash of the component. value is null for empty tags.
         template<typename Fn>
         void visit(Entity entity, Fn&& fn)
         {
             SGF_ASSERT(alive(entity), "Entity is not alive");
 
-            for(auto [type, storage] : registry_.storage())
+            for(auto [id, storage] : registry_.storage())
             {
                 if(!storage.contains(entity)) continue;
-                fn(static_cast<std::uint32_t>(type), storage.value(entity));
+
+                const auto it = types_.find(id);
+                SGF_ASSERT(it != types_.end(), "Component type is not registered");
+                fn(it->second.type, it->second.name, storage.value(entity));
             }
         }
 
+        /// Callback: void(std::uint32_t type, std::string_view name, const void* value).
+        /// type is core::stableTypeHash of the component. value is null for empty tags.
         template<typename Fn>
         void visit(Entity entity, Fn&& fn) const
         {
             SGF_ASSERT(alive(entity), "Entity is not alive");
 
-            for(auto [type, storage] : registry_.storage())
+            for(auto [id, storage] : registry_.storage())
             {
                 if(!storage.contains(entity)) continue;
-                fn(static_cast<std::uint32_t>(type), storage.value(entity));
+
+                const auto it = types_.find(id);
+                SGF_ASSERT(it != types_.end(), "Component type is not registered");
+                fn(it->second.type, it->second.name, storage.value(entity));
             }
+        }
+
+        /// Visits every component of entity and calls the handler bound for its type.
+        template<typename Op>
+        void visit(Entity entity, const ComponentBindings<Op>& bindings, Op& op)
+        {
+            visit(entity, [&](std::uint32_t type, std::string_view name, void* value) {
+                bindings.invoke(type, name, value, op);
+            });
         }
 
         Scene& operator=(const Scene&) = delete;
@@ -278,12 +306,32 @@ export namespace sgf::scene
                        "Scene move requires the same memory resource");
             active = other.active;
             registry_ = std::move(other.registry_);
+            types_ = std::move(other.types_);
             return *this;
         }
 
     private:
+        struct ComponentType final
+        {
+            std::uint32_t type {};
+            std::string_view name;
+        };
+
+        template<Component T>
+        void rememberComponentType()
+        {
+            const auto id = entt::type_hash<T>::value();
+            if(types_.contains(id)) return;
+
+            types_.emplace(id, ComponentType {
+                core::registerStableType<T>(),
+                core::typeName<T>()
+            });
+        }
+
         allocator_type allocator_;
         detail::Registry registry_;
+        core::UnorderedMap<entt::id_type, ComponentType> types_;
     };
 
     /// ECS worlds processed together. Inactive entries are skipped.
