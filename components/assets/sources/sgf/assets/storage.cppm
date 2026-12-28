@@ -39,9 +39,11 @@ export namespace sgf::assets
         using allocator_type = std::pmr::polymorphic_allocator<>;
 
         explicit AssetStorage(std::uint32_t page_size, const allocator_type& alloc = {}) :
-            pages_({ Page(page_size, alloc) }, alloc),
+            pages_(alloc),
             page_size_(page_size)
-        { }
+        {
+            pages_.push_back(Page(page_size, alloc));
+        }
         AssetStorage(const AssetStorage&) = delete;
         AssetStorage(AssetStorage&& other) noexcept :
             pages_(std::move(other.pages_)),
@@ -260,12 +262,8 @@ export namespace sgf::assets
                     free_slots[i] = i;
                 }
             }
-            Page(const Page&) = default;
-            Page(const Page& other, const allocator_type& alloc) :
-                slots(other.slots, alloc),
-                free_slots(other.free_slots, alloc)
-            { }
-            Page(Page&&) = default;
+            Page(const Page&) = delete;
+            Page(Page&&) noexcept = default;
             Page(Page&& other, const allocator_type& alloc) :
                 slots(std::move(other.slots), alloc),
                 free_slots(std::move(other.free_slots), alloc)
@@ -276,8 +274,8 @@ export namespace sgf::assets
                 return slots.get_allocator();
             }
 
-            Page& operator=(const Page&) = default;
-            Page& operator=(Page&&) = default;
+            Page& operator=(const Page&) = delete;
+            Page& operator=(Page&&) noexcept = default;
         };
 
         /// Every page contains page_size_ slots.
